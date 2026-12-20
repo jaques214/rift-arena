@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import type { User } from '@models/user';
 import { UserRestService } from '@services/user-rest/user-rest.service';
 import { Subject } from 'rxjs';
@@ -17,6 +18,7 @@ describe('ViewProfileComponent', () => {
       imports: [ViewProfileComponent],
       providers: [
         provideHttpClient(),
+        provideRouter([]),
         { provide: UserRestService, useValue: { getUser: () => userSubject.asObservable() } },
       ],
     }).compileComponents();

@@ -1,4 +1,7 @@
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { ViewAllTeamsComponent } from './view-all-teams.component';
 
@@ -9,6 +12,7 @@ describe('ViewAllTeamsComponent', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ViewAllTeamsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     }).compileComponents();
   });
 
