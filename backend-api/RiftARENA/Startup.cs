@@ -36,7 +36,12 @@ public class Startup(IConfiguration configuration)
                 .UseLazyLoadingProxies();
         });
 
-        services.AddControllers().AddNewtonsoftJson(options => options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore);
+        services.AddControllers().AddNewtonsoftJson(options =>
+        {
+            options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
+            // Enums as strings (e.g. "NOT_PUBLISHED"); numbers are still accepted on input.
+            options.SerializerSettings.Converters.Add(new Newtonsoft.Json.Converters.StringEnumConverter());
+        });
 
         services.AddCors();
 

@@ -1,12 +1,20 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.Runtime.Serialization;
 
 namespace RiftArena.Models;
 
+// EnumMember names are the JSON values; they match the client's State type.
+// The numeric values are what the database stores: don't reorder.
 public enum Status
 {
-    Published, NotPublished, Canceled, Soon, Online, Closed
+    [EnumMember(Value = "PUBLISHED")] Published,
+    [EnumMember(Value = "NOT_PUBLISHED")] NotPublished,
+    [EnumMember(Value = "CANCELED")] Canceled,
+    [EnumMember(Value = "SOON")] Soon,
+    [EnumMember(Value = "ONLINE")] Online,
+    [EnumMember(Value = "CLOSED")] Closed,
 }
 public class Tournament
 {

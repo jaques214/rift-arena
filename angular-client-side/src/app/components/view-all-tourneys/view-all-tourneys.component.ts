@@ -2,7 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, inject, type OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
-import type { Tournament } from '@models/tournament';
+import type { State, Tournament } from '@models/tournament';
 import { TourneyRestService } from '@services/tourney-rest/tourney-rest.service';
 import { environment } from '@src/environments/environment';
 import { NavBarComponent } from '../nav-bar/nav-bar.component';
@@ -24,7 +24,7 @@ export class ViewAllTourneysComponent implements OnInit {
     });
   }
 
-  getColor(state: number): string {
+  getColor(state: State): string {
     return this.getState(state) === 'Online' ? 'green' : 'red';
   }
 
@@ -32,8 +32,8 @@ export class ViewAllTourneysComponent implements OnInit {
     return `/view-tourney/${id}`;
   }
 
-  getState(state: number): string {
-    return state === 1 ? 'Online' : 'Offline';
+  getState(state: State): string {
+    return state === 'NOT_PUBLISHED' ? 'Online' : 'Offline';
   }
 
   public createImgPath = (serverPath: string) => {

@@ -143,7 +143,7 @@
             </div>
             @for (tourney of tourneys | slice: 0 : 2; track tourney.tournamentId; let idx = $index) {
               <div class="card" style="width: 18rem">
-                @if (tourney.state == 5 || 4) {
+                @if (tourney.state == 'CLOSED' || tourney.state == 'ONLINE') {
                   <div>
                     <div class="card-body">
                       <p class="card-text">

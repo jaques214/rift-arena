@@ -28,13 +28,13 @@
             </li>
           </ul>
           <div class="card-body">
-            @if (tourney.state == 5) {
+            @if (tourney.state == 'CLOSED') {
               <a href="{{ clickEvent(tourney.tournamentId) }}" class="card-link">View More</a>
             }
-            @if (tourney.state == 4) {
+            @if (tourney.state == 'ONLINE') {
               <a href="/manage-tourney" class="card-link">Manage Brackets</a>
             }
-            @if (tourney.state == 1) {
+            @if (tourney.state == 'NOT_PUBLISHED') {
               <a href="{{ clickEditEvent(tourney.tournamentId) }}" class="card-link">Edit</a>
             }
           </div>
