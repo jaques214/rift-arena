@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Newtonsoft.Json;
 
 namespace RiftArena.Models;
 
@@ -11,9 +12,10 @@ public class User
     [Key]
     public int UserID { get; set; }
     [RegularExpression(@"^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z1-9])+[a-z]*)*)$", ErrorMessage = "Invalid nickname")]
-    public string Nickname { get; set; }     
-    public string Password { get; set; }
+    public string Nickname { get; set; }
+    [JsonIgnore]  
     public byte[]  PasswordHash { get; set; }
+    [JsonIgnore]
     public byte[] PasswordSalt { get; set; }
 
     [RegularExpression(@"^[a-z._\d]+\@[a-z]+(\.[a-z]+)*$", ErrorMessage = "Invalid email")]
@@ -28,7 +30,7 @@ public class User
 
     public override string ToString()
     {
-        return base.ToString() + ": " + Nickname + ": " + UserID.ToString() + ": " + Email + ": " + Password.ToString();
+        return base.ToString() + ": " + Nickname + ": " + UserID.ToString() + ": " + Email;
     }
 
 }

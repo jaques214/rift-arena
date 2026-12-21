@@ -126,15 +126,24 @@ public class UsersController : ControllerBase
     /// <returns>Ok 200 e utilizador registado ou Bad Request 400 e mensagem de erro</returns>
     [AllowAnonymous]
     [HttpPost("register")]
-    public IActionResult Register([FromBody] User user)
+    public IActionResult Register([FromBody] RegisterRequest request)
     {
 
         try
         {
-            _userService.Create(user, user.Password);
+            var user = new User
+            {
+                Nickname = request.Nickname,
+                Email = request.Email
+            };
+            _userService.Create(user, request.Password);
             _context.SaveChanges();
 
-            return LoginAuthenticate(user);
+            return LoginAuthenticate(new LoginRequest
+            {
+                Nickname = request.Nickname,
+                Password = request.Password
+            });
             //return CreatedAtRoute("GetUser", new { username = user.Nickname }, user);
         }
         catch (ApplicationException ex)
@@ -283,7 +292,7 @@ public class UsersController : ControllerBase
     /// <returns>OK 200 e ID, nickname e token do utilizador.</returns>
     [AllowAnonymous]
     [HttpPost("login")]
-    public IActionResult LoginAuthenticate([FromBody] User userLogin)
+    public IActionResult LoginAuthenticate([FromBody] LoginRequest userLogin)
     {
 
         var user = _userService.Authenticate(userLogin.Nickname, userLogin.Password);
