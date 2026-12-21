@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using RiftArena.Models.Contexts;
 using RiftArena.Models.Services;
+using System;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using RiftArena.Helpers;
@@ -120,13 +121,14 @@ public class Startup(IConfiguration configuration)
             var db = scope.ServiceProvider.GetRequiredService<RiftArenaContext>();
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Startup>>();
 
-            if (db.Database.CanConnect())
+            // Migrate() also creates the database on a fresh server, where CanConnect() would be false.
+            try
             {
                 db.Database.Migrate();
             }
-            else
+            catch (Exception ex)
             {
-                logger.LogWarning("Database is not reachable; skipping migrations. Update the connection string or start the SQL Server container before calling the API.");
+                logger.LogWarning(ex, "Database is not reachable; skipping migrations. Update the connection string or start the SQL Server container before calling the API.");
             }
         }
 

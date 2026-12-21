@@ -18,10 +18,6 @@ FROM build AS publish
 ARG BUILD_CONFIGURATION=Release
 RUN dotnet publish "./RiftARENA.csproj" -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-RUN dotnet tool install --global dotnet-ef --version 11.0.1
-ENV PATH="$PATH:/root/.dotnet/tools"
-RUN dotnet ef database update
-
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
