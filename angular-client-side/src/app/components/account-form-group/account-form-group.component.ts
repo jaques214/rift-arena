@@ -1,4 +1,6 @@
-import { Component, inject, input, model, type OnInit } from '@angular/core';
+import { NgOptimizedImage } from '@angular/common';
+import type { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, input, model, type OnInit, signal } from '@angular/core';
 import {
   FormControl,
   FormGroup,
@@ -12,9 +14,12 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import type { LinkedAccount } from '@models/linked_acount';
+import { DataDragonService } from '@services/data-dragon/data-dragon.service';
 import { UserRestService } from '@services/user-rest/user-rest.service';
 import type { FieldInput } from '@shared/utils';
+
+/** Profile icon players equip to prove they own the account (see UserServices.VerificationIconId). */
+export const VERIFICATION_ICON_ID = 7;
 
 @Component({
   selector: 'app-account-form-group',
@@ -29,68 +34,51 @@ import type { FieldInput } from '@shared/utils';
     MatIconModule,
     MatInputModule,
     MatButtonModule,
+    NgOptimizedImage,
   ],
 })
 export class AccountFormGroupComponent implements OnInit {
   private restService = inject(UserRestService);
+  protected dataDragon = inject(DataDragonService);
 
   value = input<string>('');
   formFields = input<FieldInput[]>([]);
-  existingAccount = input<LinkedAccount | null>(null);
   accountFlag = model<string>('');
-  username = '';
-  rank = '';
-  region = '';
   form!: FormGroup;
   message!: string;
+  serverError = signal<string | null>(null);
+  submitting = signal(false);
+
+  protected readonly verificationIconId = VERIFICATION_ICON_ID;
 
   ngOnInit(): void {
     this.form = new FormGroup({
-      username: new FormControl('', [Validators.required]),
+      gameName: new FormControl('', [Validators.required, Validators.maxLength(16)]),
+      // Accept "#EUW" as well as "EUW"; tags are 3-5 characters.
+      tagLine: new FormControl('', [Validators.required, Validators.pattern(/^#?[^#\s]{3,5}$/)]),
       region: new FormControl(null, [Validators.required]),
     });
   }
 
   onSubmitAccount(): void {
-    const data: LinkedAccount = {};
-
-    this.formFields().forEach((input) => {
-      if (input.type !== 'select') {
-        data[input.name as keyof LinkedAccount] = this.form.get(input.name)?.value;
-      } else {
-        this.region = this.form.get(input.value as string)?.value;
-      }
-    });
-
-    const values = Object.values(data);
-    const hasMissingValue = values.some((value) => value === undefined || value === null);
-
-    if (hasMissingValue) {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 
-    this.accountFlag.set('view');
+    const { gameName, tagLine, region } = this.form.value;
+    this.serverError.set(null);
+    this.submitting.set(true);
 
-    const hasExistingAccount = !!this.existingAccount()?.username;
-    hasExistingAccount ? this.editAccount(data) : this.addAccount(data);
-  }
-
-  addAccount(account: LinkedAccount): void {
-    this.username = account.username ?? '';
-
-    this.restService.addAccount(this.username, this.region).subscribe({
-      next: () => window.location.reload(),
-      error: (err) => console.log(err),
-    });
-  }
-
-  editAccount(account: LinkedAccount): void {
-    this.username = account.username ?? '';
-
-    this.restService.updateRiotAccount(this.username, this.region).subscribe({
-      next: () => window.location.reload(),
-      error: (err) => console.log(err),
-    });
+    this.restService
+      .addAccount(gameName.trim(), tagLine.trim().replace(/^#/, ''), region)
+      .subscribe({
+        next: () => window.location.reload(),
+        error: (err: HttpErrorResponse) => {
+          this.submitting.set(false);
+          this.serverError.set(err.error?.message ?? 'Could not link the Riot account.');
+        },
+      });
   }
 
   getErrorMessage(name: string) {
@@ -99,14 +87,17 @@ export class AccountFormGroupComponent implements OnInit {
     }
 
     switch (name) {
-      case 'username':
-        this.message = 'Not a valid username';
+      case 'gameName':
+        this.message = 'Game names are at most 16 characters';
+        break;
+      case 'tagLine':
+        this.message = 'Tags are 3 to 5 characters, e.g. EUW';
         break;
       case 'region':
         this.message = "Region doesn't exist";
         break;
     }
 
-    return this.form.get(name)?.hasError(name) ? this.message : '';
+    return this.form.get(name)?.invalid ? this.message : '';
   }
 }

@@ -1,0 +1,14 @@
+.verify-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.verify-hint img {
+  border-radius: 50%;
+}
+
+.verify-hint p {
+  margin: 0;
+}

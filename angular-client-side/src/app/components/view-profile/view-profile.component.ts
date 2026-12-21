@@ -1,4 +1,5 @@
 import { NgClass, NgOptimizedImage } from '@angular/common';
+import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, type OnInit, signal, type WritableSignal } from '@angular/core';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +12,9 @@ import { UploadComponent, type UploadResponse } from '@components/upload/upload.
 import { accountFields, type LinkedAccount } from '@models/linked_acount';
 import type { Team } from '@models/team';
 import { type User, userFields } from '@models/user';
+import { DataDragonService } from '@services/data-dragon/data-dragon.service';
 import { UserRestService } from '@services/user-rest/user-rest.service';
+import { getRankIcon } from '@shared/utils';
 import { match } from '@src/app/confirmed.validator';
 import { environment } from '@src/environments/environment';
 
@@ -40,12 +43,13 @@ type Info = {
 })
 export class ViewProfileComponent implements OnInit {
   private restService = inject(UserRestService);
+  protected dataDragon = inject(DataDragonService);
 
   response!: UploadResponse;
   team?: Team;
   account: LinkedAccount | null = null;
   //info!: Info | string = "No Linked Account";
-  icon?: string;
+  riotMessage = signal<string | null>(null);
   flag: string = 'view';
   accountFlag: string = 'view';
   formFields = userFields();
@@ -63,7 +67,6 @@ export class ViewProfileComponent implements OnInit {
       next: (user) => {
         this.user.set(user);
         this.account = user.linkedAccount ?? null;
-        this.icon = user.linkedAccount ? 'edit' : 'add_circle_outline';
       },
       error: (error) => console.error('Failed to load user profile', error),
     });
@@ -87,8 +90,32 @@ export class ViewProfileComponent implements OnInit {
   unlinkRiotAccount(): void {
     this.restService.unlinkAccount().subscribe({
       next: () => window.location.reload(),
-      error: (err) => console.log(err),
+      error: (err: HttpErrorResponse) => this.showRiotError(err),
     });
+  }
+
+  refreshRiotAccount(): void {
+    this.riotMessage.set('Updating from Riot…');
+    this.restService.updateRiotAccount().subscribe({
+      next: () => window.location.reload(),
+      error: (err: HttpErrorResponse) => this.showRiotError(err),
+    });
+  }
+
+  verifyRiotAccount(): void {
+    this.riotMessage.set('Checking your profile icon…');
+    this.restService.validateAccount().subscribe({
+      next: () => window.location.reload(),
+      error: (err: HttpErrorResponse) => this.showRiotError(err),
+    });
+  }
+
+  private showRiotError(err: HttpErrorResponse): void {
+    this.riotMessage.set(err.error?.message ?? 'Riot account request failed.');
+  }
+
+  rankIcon(rank: string): string {
+    return getRankIcon(rank);
   }
 
   changeTitle(poster: string | undefined): string {

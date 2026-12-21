@@ -33,17 +33,25 @@ export class UserRestService {
     return this.http.delete(endpoint, httpOptions);
   }
 
-  addAccount(username: string, region: string) {
+  addAccount(gameName: string, tagLine: string, region: string) {
     const url = `${endpoint}/vincularConta`;
-    return this.http.post(url, JSON.stringify({ Username: username, Region: region }), httpOptions);
+    return this.http.post(
+      url,
+      JSON.stringify({ GameName: gameName, TagLine: tagLine, Region: region }),
+      httpOptions,
+    );
   }
 
-  updateRiotAccount(username: string, region: string): Observable<HttpResponse<void>> {
+  // refreshes Riot ID, rank, level and icon of the linked account from Riot
+  updateRiotAccount(): Observable<HttpResponse<void>> {
     const url = `${endpoint}/updateRiot`;
-    return this.http.post<void>(url, JSON.stringify({ Username: username, Region: region }), {
-      ...httpOptions,
-      observe: 'response',
-    });
+    return this.http.post<void>(url, JSON.stringify({}), { ...httpOptions, observe: 'response' });
+  }
+
+  // checks that the linked account has the verification profile icon equipped
+  validateAccount(): Observable<HttpResponse<void>> {
+    const url = `${endpoint}/validarConta`;
+    return this.http.post<void>(url, JSON.stringify({}), { ...httpOptions, observe: 'response' });
   }
 
   unlinkAccount(): Observable<HttpResponse<void>> {

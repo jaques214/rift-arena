@@ -73,41 +73,67 @@
 
   <div [ngClass]="'item'">
     <p [ngClass]="'subtitle'">Linked Account</p>
-    <mat-icon
-      (click)="clickAccount()"
-      aria-hidden="false"
-      matSuffix
-      style="width: auto; height: auto; font-size: 24px"
-      >{{ icon }}</mat-icon
-    >
+    @if (account) {
+      <mat-icon
+        (click)="refreshRiotAccount()"
+        aria-hidden="false"
+        aria-label="refresh from Riot"
+        matSuffix
+        style="width: auto; height: auto; font-size: 24px"
+        >refresh</mat-icon
+      >
+    } @else {
+      <mat-icon
+        (click)="clickAccount()"
+        aria-hidden="false"
+        aria-label="link a Riot account"
+        matSuffix
+        style="width: auto; height: auto; font-size: 24px"
+        >{{ accountFlag === 'edit' ? 'close' : 'add_circle_outline' }}</mat-icon
+      >
+    }
   </div>
 
-  @switch (accountFlag) {
-    @case ('edit') {
-      <app-account-form-group
-        [formFields]="accountFields"
-        [existingAccount]="account"
-        [value]="'Submit'"
-        [(accountFlag)]="accountFlag"
-      ></app-account-form-group>
-    }
-    @default {
-      @if (account === undefined) {
-        <p>No Linked Account</p>
-      } @else {
-        <ng-template>
-          <p><strong>Username:</strong> {{ account?.username }}</p>
-          <p><strong>Region:</strong> {{ account?.region }}</p>
-          <p><strong>Rank:</strong> {{ account?.rank }}</p>
-          <p><strong>Summoner Level:</strong> {{ account?.summonerLevel }}</p>
-          @if (team == undefined) {
-            <button mat-raised-button color="primary" type="submit" (click)="unlinkRiotAccount()">
-              Unlink account
-            </button>
-          }
-        </ng-template>
+  @if (account) {
+    <div class="riot-account">
+      @if (dataDragon.profileIconUrl(account.profileIconID); as iconUrl) {
+        <img [ngSrc]="iconUrl" width="64" height="64" class="riot-icon" alt="League profile icon" />
       }
+      <div>
+        <p><strong>Riot ID:</strong> {{ account.username }}</p>
+        <p><strong>Region:</strong> {{ account.region }}</p>
+        <p class="rank">
+          <strong>Rank:</strong>
+          @if (account.rank && account.rank !== 'UNRANKED') {
+            <img [ngSrc]="rankIcon(account.rank)" width="24" height="24" alt="" />
+          }
+          {{ account.rank }}
+        </p>
+        <p><strong>Summoner Level:</strong> {{ account.summonerLevel }}</p>
+        <p>
+          <strong>Verified:</strong> {{ account.validated ? 'Yes' : 'No' }}
+          @if (!account.validated) {
+            <button mat-stroked-button type="button" (click)="verifyRiotAccount()">Verify</button>
+          }
+        </p>
+      </div>
+    </div>
+    @if (riotMessage(); as message) {
+      <p role="status">{{ message }}</p>
     }
+    @if (!user().teamTag) {
+      <button mat-raised-button color="primary" type="button" (click)="unlinkRiotAccount()">
+        Unlink account
+      </button>
+    }
+  } @else if (accountFlag === 'edit') {
+    <app-account-form-group
+      [formFields]="accountFields"
+      [value]="'Link account'"
+      [(accountFlag)]="accountFlag"
+    ></app-account-form-group>
+  } @else {
+    <p>No Linked Account</p>
   }
 
   <div [ngClass]="'item'">

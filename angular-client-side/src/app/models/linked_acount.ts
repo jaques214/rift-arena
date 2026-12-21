@@ -2,25 +2,37 @@ import type { FieldInput } from '../shared/utils';
 import type { User } from './user';
 
 export type LinkedAccount = {
-  id?: number;
+  puuid?: string;
+  gameName?: string;
+  tagLine?: string;
+  /** Riot ID as "GameName#TagLine". */
   username?: string;
   profileIconID?: number;
   summonerLevel?: number;
   rank?: string;
   region?: string;
-  validated?: number;
+  validated?: boolean;
   user?: User;
 };
 
 export const accountFields = (): FieldInput[] => [
   {
-    id: 'username',
-    name: 'username',
+    id: 'gameName',
+    name: 'gameName',
     type: 'text',
-    label: 'Username',
-    placeholder: 'Enter username',
+    label: 'Riot ID game name',
+    placeholder: 'e.g. Faker',
     iconLabel: 'account circle icon',
     icon: 'account_circle',
+  },
+  {
+    id: 'tagLine',
+    name: 'tagLine',
+    type: 'text',
+    label: 'Tag',
+    placeholder: 'e.g. KR1 (without #)',
+    iconLabel: 'tag icon',
+    icon: 'tag',
   },
   {
     id: 'region',
@@ -31,6 +43,9 @@ export const accountFields = (): FieldInput[] => [
     value: 'region',
     iconLabel: 'place icon',
     icon: 'place',
-    values: ['br1', 'eun1', 'euw1', 'jp1', 'kr', 'la1', 'la2', 'na1', 'oc1', 'ru', 'tr1'],
+    values: [
+      'br1', 'eun1', 'euw1', 'jp1', 'kr', 'la1', 'la2', 'me1', 'na1', 'oc1',
+      'ru', 'sg2', 'tr1', 'tw2', 'vn2',
+    ],
   },
 ];

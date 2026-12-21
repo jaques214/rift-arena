@@ -20,44 +20,55 @@ export const RANK_LIST: string[] = [
   'SILVER',
   'GOLD',
   'PLATINUM',
+  'EMERALD',
   'DIAMOND',
-  'GRANDMASTER',
   'MASTER',
+  'GRANDMASTER',
   'CHALLENGER',
 ];
+
+// CommunityDragon serves the live client's ranked emblems (Data Dragon has none).
+const RANK_EMBLEMS =
+  'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-static-assets/global/default/images/ranked-emblem';
 
 export function getRankIcon(key: string) {
   let rank: string;
   switch (key) {
     case 'IRON':
-      rank = './assets/images/ranked-emblems/Emblem_Iron.png';
+      rank = `${RANK_EMBLEMS}/emblem-iron.png`;
       break;
     case 'BRONZE':
-      rank = './assets/images/ranked-emblems/Emblem_Bronze.png';
+      rank = `${RANK_EMBLEMS}/emblem-bronze.png`;
       break;
     case 'SILVER':
-      rank = './assets/images/ranked-emblems/Emblem_Silver.png';
+      rank = `${RANK_EMBLEMS}/emblem-silver.png`;
       break;
     case 'GOLD':
-      rank = './assets/images/ranked-emblems/Emblem_Gold.png';
+      rank = `${RANK_EMBLEMS}/emblem-gold.png`;
       break;
     case 'PLATINUM':
-      rank = './assets/images/ranked-emblems/Emblem_Platinum.png';
+      rank = `${RANK_EMBLEMS}/emblem-platinum.png`;
+      break;
+    case 'EMERALD':
+      rank = `${RANK_EMBLEMS}/emblem-emerald.png`;
       break;
     case 'DIAMOND':
-      rank = './assets/images/ranked-emblems/Emblem_Diamond.png';
-      break;
-    case 'GRANDMASTER':
-      rank = './assets/images/ranked-emblems/Emblem_Grandmaster.png';
+      rank = `${RANK_EMBLEMS}/emblem-diamond.png`;
       break;
     case 'MASTER':
-      rank = './assets/images/ranked-emblems/Emblem_Master.png';
+      rank = `${RANK_EMBLEMS}/emblem-master.png`;
+      break;
+    case 'GRANDMASTER':
+      rank = `${RANK_EMBLEMS}/emblem-grandmaster.png`;
       break;
     case 'CHALLENGER':
-      rank = './assets/images/ranked-emblems/Emblem_Challenger.png';
+      rank = `${RANK_EMBLEMS}/emblem-challenger.png`;
+      break;
+    case 'UNRANKED':
+      rank = './assets/images/image_placeholder.png';
       break;
     default:
-      rank = './assets/images/ranked-emblems/Emblem_Bronze.png';
+      rank = `${RANK_EMBLEMS}/emblem-bronze.png`;
       break;
   }
   return rank;

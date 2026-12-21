@@ -95,3 +95,23 @@ h3 {
     width: 40%;
   }
 }
+
+.riot-account {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.riot-account p {
+  margin: 4px 0;
+}
+
+.riot-icon {
+  border-radius: 50%;
+}
+
+.rank {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
