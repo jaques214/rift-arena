@@ -1,15 +1,19 @@
-﻿using System.Collections.Generic;
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 
 namespace RiftArena.Models;
 
 public class LinkedAccount
 {
+    /// <summary>Riot's PUUID: stable across Riot ID changes and regions.</summary>
     [Key]
-    public string ID { get; set; }
-    public string Username { get; set; }       
+    public string Puuid { get; set; }
+    public string GameName { get; set; }
+    public string TagLine { get; set; }
+    /// <summary>Display form of the Riot ID, "GameName#TagLine".</summary>
+    public string Username { get; set; }
     public int ProfileIconID { get; set; }
     public long SummonerLevel  { get; set; }
+    /// <summary>Solo/Duo tier (IRON … CHALLENGER), or UNRANKED.</summary>
     public string Rank { get; set; }
     public string Region { get; set; }
     public bool Validated { get; set; }

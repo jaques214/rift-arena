@@ -16,7 +16,7 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221110428_RemoveExposedPassword";
+    public override string LastMigrationId => "20261221135606_LinkRiotAccountByPuuid";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -32,8 +32,11 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("RiftArena.Models.LinkedAccount", b =>
             {
-                b.Property<string>("ID")
+                b.Property<string>("Puuid")
                     .HasColumnType("nvarchar(450)");
+
+                b.Property<string>("GameName")
+                    .HasColumnType("nvarchar(max)");
 
                 b.Property<int>("ProfileIconID")
                     .HasColumnType("int");
@@ -47,13 +50,16 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 b.Property<long>("SummonerLevel")
                     .HasColumnType("bigint");
 
+                b.Property<string>("TagLine")
+                    .HasColumnType("nvarchar(max)");
+
                 b.Property<string>("Username")
                     .HasColumnType("nvarchar(max)");
 
                 b.Property<bool>("Validated")
                     .HasColumnType("bit");
 
-                b.HasKey("ID");
+                b.HasKey("Puuid");
 
                 b.ToTable("LinkedAccounts");
             });

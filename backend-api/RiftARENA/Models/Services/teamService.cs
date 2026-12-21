@@ -330,82 +330,26 @@ public class TeamServices : ITeamService
     /// <returns>Rank médio</returns>
     public string GetRankMean(int id)
     {
-        var Rank = "";
         var TeamTemp = GetByID(id);
-        var x = 0;
-        var Ranktemp = 0;
 
+        // Unranked members (and any unknown value) don't pull the average down.
+        var tiers = TeamTemp.Members
+            .Select(m => Array.IndexOf(RankOrder, m.LinkedAccount?.Rank))
+            .Where(i => i >= 0)
+            .ToList();
 
-        for (int i = 0; i < TeamTemp.Members.Count; i++)
+        if (tiers.Count == 0)
         {
-            switch (TeamTemp.Members[i].LinkedAccount.Rank)
-            {
-                case "IRON":
-                    x = x + 1;
-                    break;
-                case "BRONZE":
-                    x = x + 2;
-                    break;
-                case "SILVER":
-                    x = x + 3;
-                    break;
-                case "GOLD":
-                    x = x + 4;
-                    break;
-                case "PLATINUM":
-                    x = x + 5;
-                    break;
-                case "DIAMOND":
-                    x = x + 6;
-                    break;
-                case "MASTER":
-                    x = x + 7;
-                    break;
-                case "GRANDMASTER":
-                    x = x + 8;
-                    break;
-                case "CHALLENGER":
-                    x = x + 9;
-                    break;
-                default:
-                    x = 0;
-                    break;
-            }
+            return RiotAccountService.Unranked;
         }
 
-        Ranktemp = x / TeamTemp.Members.Count;
-
-        switch (Ranktemp)
-        {
-            case 1:
-                Rank = "IRON";
-                break;
-            case 2:
-                Rank = "BRONZE";
-                break;
-            case 3:
-                Rank = "SILVER";
-                break;
-            case 4:
-                Rank = "GOLD";
-                break;
-            case 5:
-                Rank = "PLATINUM";
-                break;
-            case 6:
-                Rank = "DIAMOND";
-                break;
-            case 7:
-                Rank = "MASTER";
-                break;
-            case 8:
-                Rank = "GRANDMASTER";
-                break;
-            case 9:
-                Rank = "CHALLENGER";
-                break;
-        }
-
-        return Rank;
+        return RankOrder[tiers.Sum() / tiers.Count];
     }
+
+    // Solo/Duo tiers from lowest to highest.
+    private static readonly string[] RankOrder =
+    [
+        "IRON", "BRONZE", "SILVER", "GOLD", "PLATINUM", "EMERALD",
+        "DIAMOND", "MASTER", "GRANDMASTER", "CHALLENGER",
+    ];
 }

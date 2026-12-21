@@ -19,6 +19,8 @@ using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi;
+using Microsoft.Extensions.Options;
+using Camille.RiotGames;
 
 namespace RiftArena;
 
@@ -95,6 +97,16 @@ public class Startup(IConfiguration configuration)
                 };
             });
 
+        // One Camille client for the whole app, so its rate limiter sees every request.
+        services.Configure<RiotSettings>(Configuration.GetSection("Riot"));
+        services.AddSingleton<IRiotGamesApi>(sp =>
+        {
+            var apiKey = sp.GetRequiredService<IOptions<RiotSettings>>().Value.ApiKey;
+            if (string.IsNullOrWhiteSpace(apiKey))
+                sp.GetRequiredService<ILogger<Startup>>().LogWarning("Riot:ApiKey is not set; Riot account features will fail.");
+            return RiotGamesApi.NewInstance(apiKey ?? string.Empty);
+        });
+        services.AddScoped<IRiotAccountService, RiotAccountService>();
         services.AddScoped<IUserService, UserServices>();
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();

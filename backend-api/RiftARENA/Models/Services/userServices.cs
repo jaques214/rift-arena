@@ -2,10 +2,10 @@
 using Microsoft.AspNetCore.Mvc;
 using RiftArena.Models;
 using RiftArena.Models.Contexts;
-using RiftArena.Models.API;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
@@ -24,12 +24,11 @@ public interface IUserService
     User Create(User user, string password);
     void Update(User user,string userNickname, string password = null);
     void Delete(string username);
-    User LinkRiot(string userID, string nickname, string region);
-    void ValidateRiot(LinkedAccount linked);
-    bool CheckValidatedRiot(LinkedAccount linked);
+    Task<User> LinkRiotAsync(string userNickname, string gameName, string tagLine, string region);
+    Task<LinkedAccount> ValidateRiotAsync(string userNickname);
     User UnlinkRiot(string userID);
     List<Request> GetAllRequestsOfUserById(string userID);
-    void UpdateRiotAccount(string nickname);
+    Task UpdateRiotAccountAsync(string userNickname);
 
     Request CreateRequest(string nickname,Team team);
 
@@ -37,11 +36,13 @@ public interface IUserService
 public class UserServices : IUserService
 {
     private RiftArenaContext _context;
+    private readonly IRiotAccountService _riot;
 
 
-    public UserServices(RiftArenaContext context)
+    public UserServices(RiftArenaContext context, IRiotAccountService riot)
     {
         _context = context;
+        _riot = riot;
     }
 
     //Retorna uma lista com os pedidos de um determinado User
@@ -56,126 +57,78 @@ public class UserServices : IUserService
 
         return userTemp.Requests;
     }
-    //Apartir do ID de uma linkedAccount vai buscar o rank da mesma apartir da API da RIOT
-    public string GetSummonerRank(LinkedAccount account)
-    {
-        Summoner_V4 summoner_v4 = new Summoner_V4(account.Region);
-        var summoner = summoner_v4.GetSummonerStatsById(account.ID);
+    // Riot asks players to equip this profile icon to prove they own the account.
+    public const int VerificationIconId = 7;
 
-        if (summoner == null)
+    //Conecta a conta riot retornando já o user atualizado
+    public async Task<User> LinkRiotAsync(string userNickname, string gameName, string tagLine, string region)
+    {
+        User userTemp = GetByUsername(userNickname) ?? throw new AppException("User not found");
+
+        if (userTemp.LinkedAccount != null)
+            throw new AppException("You already have a Riot account linked. Unlink it first.");
+
+        var player = await _riot.GetPlayerByRiotIdAsync(gameName, tagLine, region);
+
+        if (_context.Users.Any(u => u.LinkedAccount.Puuid == player.Puuid))
+            throw new AppException($"{player.RiotId} is already linked to another RiftArena account.");
+
+        // A row left behind by an earlier unlink is reused instead of clashing on the PUUID key.
+        var linkedTemp = _context.LinkedAccounts.Find(player.Puuid);
+        if (linkedTemp == null)
         {
-            throw new AppException("Not able to retrieve ingame stats");
+            linkedTemp = new LinkedAccount { Puuid = player.Puuid };
+            _context.LinkedAccounts.Add(linkedTemp);
         }
 
-        account.Rank = summoner.tier;
+        Apply(linkedTemp, player);
+        userTemp.LinkedAccount = linkedTemp;
+        userTemp.ContaRiot = player.RiotId;
 
-
-        return account.Rank;
-    }
-
-    //Verifica se o Summoner Existe na riot api
-    public bool VerifySummoner(string region, string summonerName)
-    {
-        Summoner_V4 summoner_v4 = new Summoner_V4(region);
-
-        var summoner = summoner_v4.GetSummonerByName(summonerName);
-
-        return summoner != null;
-    }
-
-    //Conecta a conta riot retornando já o user atualizado e confirma a validação pelo Icon
-    public User LinkRiot(string userID, string nickname, string region)
-    {
-        User userTemp = GetByUsername(userID);
-
-        if (userTemp != null)
-        {
-            Summoner_V4 summoner_v4 = new Summoner_V4(region);
-            var summoner = summoner_v4.GetSummonerByName(nickname);
-
-            if (summoner == null)
-            {
-                throw new AppException("Riot account not found");
-            }
-
-            /*if(summoner.profileIconId != 7)
-            {
-               throw new AppException("Change your account Icon to the Rose Icon first");
-            }
-            else
-            {*/
-            var linkedTemp = new LinkedAccount
-            {
-                Username = nickname,
-                ProfileIconID = summoner.profileIconId,
-                Region = region,
-                ID = summoner.id,
-                SummonerLevel = summoner.summonerLevel,
-                Validated = true
-            };
-
-            linkedTemp.Rank = GetSummonerRank(linkedTemp);
-            userTemp.LinkedAccount = linkedTemp;
-            userTemp.ContaRiot = nickname;
-
-            //}
-
-            /*if (CheckValidatedRiot(linkedTemp))
-            {
-                linkedTemp.Validated = true;
-            }*/
-
-        }
-        else
-        {
-            throw new AppException("User not found");
-        }
         return userTemp;
     }
 
-    //Atualiza o rank e Level da conta Riot vinculada
-    public void UpdateRiotAccount(string nickname)
+    //Atualiza o Riot ID, rank, nível e ícone da conta Riot vinculada
+    public async Task UpdateRiotAccountAsync(string userNickname)
     {
-        User userTemp = GetByUsername(nickname);
+        var linkedTemp = GetLinkedAccount(userNickname);
 
-        if (userTemp == null)
-        {
-            throw new AppException("User not found");
-        }
-        else
-        {
-            var linkedTemp = _context.LinkedAccounts.Find(userTemp.LinkedAccount.ID);
-            if (linkedTemp == null)
-            {
-                throw new AppException("No riot account linked to you.");
-            }
-            else
-            {
-                Summoner_V4 summoner_v4 = new Summoner_V4(linkedTemp.Region);
-                var summoner = summoner_v4.GetSummonerByName(linkedTemp.Username);
-
-                linkedTemp.SummonerLevel = summoner.summonerLevel;
-                linkedTemp.ProfileIconID = summoner.profileIconId;
-                linkedTemp.Rank = GetSummonerRank(linkedTemp);
-                // _context.LinkedAccounts.Update(linkedTemp);
-            }
-        }
-
+        var player = await _riot.GetPlayerByPuuidAsync(linkedTemp.Puuid, linkedTemp.Region);
+        Apply(linkedTemp, player);
+        GetByUsername(userNickname).ContaRiot = player.RiotId;
     }
 
-    //Muda o estado da conta para validada
-    public void ValidateRiot(LinkedAccount linked)
+    //Valida a conta com o ícone que o jogador tem equipado agora
+    public async Task<LinkedAccount> ValidateRiotAsync(string userNickname)
     {
-        if (CheckValidatedRiot(linked))
-        {
-            linked.Validated = true;
-        }
+        var linkedTemp = GetLinkedAccount(userNickname);
+
+        var player = await _riot.GetPlayerByPuuidAsync(linkedTemp.Puuid, linkedTemp.Region);
+        Apply(linkedTemp, player);
+
+        if (!linkedTemp.Validated)
+            throw new AppException("Equip the verification profile icon in the League client, then try again.");
+
+        return linkedTemp;
     }
 
-    //Confirma se a conta está validada ou não
-    public bool CheckValidatedRiot(LinkedAccount linked)
+    private LinkedAccount GetLinkedAccount(string userNickname)
     {
-        return linked.ProfileIconID == 7;
+        User userTemp = GetByUsername(userNickname) ?? throw new AppException("User not found");
+        return userTemp.LinkedAccount ?? throw new AppException("No riot account linked to you.");
+    }
+
+    private static void Apply(LinkedAccount linked, RiotPlayer player)
+    {
+        linked.GameName = player.GameName;
+        linked.TagLine = player.TagLine;
+        linked.Username = player.RiotId;
+        linked.Region = player.Region;
+        linked.ProfileIconID = player.ProfileIconId;
+        linked.SummonerLevel = player.SummonerLevel;
+        linked.Rank = player.Rank;
+        // Once verified, the player may change their icon back.
+        linked.Validated |= player.ProfileIconId == VerificationIconId;
     }
 
     //Desvincula a conta RIOT vinculada de um user
@@ -183,7 +136,7 @@ public class UserServices : IUserService
     {
         User userTemp = GetByUsername(userID);
 
-        if (userTemp == null)
+        if (userTemp?.LinkedAccount == null)
         {
             throw new AppException("Riot account not found");
         }
@@ -192,12 +145,10 @@ public class UserServices : IUserService
             throw new AppException("Can't unlink your account. Exit your team first before unlinking your RIOT account.");
         }
 
-        //if (_context.LinkedAccounts.Any(x => x.ID == userTemp.Name))
-        LinkedAccount linkedTemp = _context.LinkedAccounts.Find(userTemp.LinkedAccount.ID);
-        _context.LinkedAccounts.Remove(linkedTemp);
-        _context.SaveChanges();
+        _context.LinkedAccounts.Remove(userTemp.LinkedAccount);
+        userTemp.LinkedAccount = null;
         userTemp.ContaRiot = null;
-
+        _context.SaveChanges();
 
         return userTemp;
     }

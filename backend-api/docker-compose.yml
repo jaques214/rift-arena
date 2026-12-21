@@ -30,6 +30,7 @@ services:
       Kestrel__Endpoints__Https__Certificate__Path: "/app/certificates/localhost.pfx"
       Kestrel__Endpoints__Https__Certificate__Password: ${CERTIFICATE_PASSWORD}
       ConnectionStrings__RiftArena: "Server=db;Database=RiftArena;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
+      Riot__ApiKey: ${RIOT_API_KEY}
     ports:
       - "5001:5001"
     volumes:

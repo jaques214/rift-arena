@@ -63,44 +63,67 @@ public class UsersController : ControllerBase
     /// <summary>
     /// Método que vinculará uma conta RIOT ao utilizador logado
     /// </summary>
-    /// <param name="acc">Username e região da conta RIOT a ser vinculada</param>
-    /// <returns>OK 200</returns>
+    /// <param name="acc">Riot ID (game name e tag) e região da conta RIOT a ser vinculada</param>
+    /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("vincularConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public ActionResult linkContaRiot([FromBody] LinkedAccount acc)
+    public async Task<ActionResult> linkContaRiot([FromBody] LinkRiotRequest acc)
     {
-        User userTemp = _userService.LinkRiot(User.Identity.Name, acc.Username, acc.Region);
-        _context.SaveChanges();
-
-        return Ok(userTemp);
+        try
+        {
+            User userTemp = await _userService.LinkRiotAsync(User.Identity.Name, acc.GameName, acc.TagLine, acc.Region);
+            _context.SaveChanges();
+            return Ok(userTemp);
+        }
+        catch (AppException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     //POST: api/Users/validarConta
     /// <summary>
-    /// Método que valida a conta linkada pelo utiliazador logado
+    /// Método que valida a conta linkada pelo utiliazador logado, pelo ícone que tem equipado
     /// </summary>
-    /// <returns>OK 200</returns>
+    /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("validarConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public ActionResult ValidateRiotAccount()
+    public async Task<ActionResult> ValidateRiotAccount()
     {
-        var userTemp = _userService.GetByUsername(User.Identity.Name);
-        _userService.ValidateRiot(userTemp.LinkedAccount);
-        _context.SaveChanges();
-
-        return Ok(new
+        try
         {
-            userTemp.Nickname,
-            userTemp.LinkedAccount.Rank,
-            userTemp.LinkedAccount.ProfileIconID
-        });
+            var linked = await _userService.ValidateRiotAsync(User.Identity.Name);
+            return Ok(new
+            {
+                Nickname = User.Identity.Name,
+                linked.Rank,
+                linked.ProfileIconID,
+                linked.Validated
+            });
+        }
+        catch (AppException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        finally
+        {
+            // Keep the refreshed rank/level/icon even when the icon check fails.
+            _context.SaveChanges();
+        }
     }
 
-    //Vai atualizar as informa��es da conta Riot do utilizador
+    //Vai atualizar as informações da conta Riot do utilizador
     [HttpPost("updateRiot"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public ActionResult UpdateStatsRiotAccount()
+    public async Task<ActionResult> UpdateStatsRiotAccount()
     {
-        _userService.UpdateRiotAccount(User.Identity.Name);
-        _context.SaveChanges();
-        return Ok();
+        try
+        {
+            await _userService.UpdateRiotAccountAsync(User.Identity.Name);
+            _context.SaveChanges();
+            return Ok();
+        }
+        catch (AppException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
 
@@ -112,10 +135,15 @@ public class UsersController : ControllerBase
     [HttpPost("desvincularConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     public IActionResult DesvincularContaRiot()
     {
-        var user = _userService.UnlinkRiot(User.Identity.Name);
-        _context.Update(user);
-        _context.SaveChanges();
-        return Ok();
+        try
+        {
+            _userService.UnlinkRiot(User.Identity.Name);
+            return Ok();
+        }
+        catch (AppException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     //POST: api/Users/register
