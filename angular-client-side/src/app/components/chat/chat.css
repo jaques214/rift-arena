@@ -1,0 +1,156 @@
+:host {
+  display: block;
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 480px;
+  border: 1px solid #d6dbe6;
+  border-radius: 12px;
+  background: #fff;
+  overflow: hidden;
+}
+
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #234a95;
+  color: #fff;
+}
+
+.chat-header h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.status::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f0b429;
+}
+
+.status.live::before {
+  background: #3ddc84;
+}
+
+.status.closed::before,
+.status.error::before {
+  background: #e5484d;
+}
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 16px;
+  overflow-y: auto;
+  background: #f5f7fb;
+}
+
+.load-older {
+  align-self: center;
+  margin-bottom: 8px;
+}
+
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 75%;
+  margin-top: 10px;
+}
+
+.message.grouped {
+  margin-top: 0;
+}
+
+.message.mine {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.sender {
+  margin: 0 4px 2px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #234a95;
+}
+
+.bubble {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 1px rgb(0 0 0 / 8%);
+}
+
+.mine .bubble {
+  background: #234a95;
+  color: #fff;
+}
+
+.bubble p {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bubble time {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  opacity: 0.65;
+}
+
+.empty {
+  margin: auto;
+  color: #6b7280;
+}
+
+.error {
+  margin: 0;
+  padding: 6px 16px;
+  background: #fdecec;
+  color: #b42318;
+  font-size: 0.85rem;
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border-top: 1px solid #d6dbe6;
+}
+
+.composer textarea {
+  flex: 1;
+  max-height: 120px;
+  padding: 8px 0;
+  border: none;
+  outline: none;
+  resize: none;
+  font-size: 0.95rem;
+  background: transparent;
+  field-sizing: content;
+}
+
+.composer button:not(:disabled) {
+  color: #234a95;
+}

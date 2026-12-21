@@ -1,0 +1,70 @@
+<section class="chat" [attr.aria-label]="title()">
+  <header class="chat-header">
+    <mat-icon>forum</mat-icon>
+    <h2>{{ title() }}</h2>
+    <span [class]="'status ' + status()">
+      @switch (status()) {
+        @case ('live') { Live }
+        @case ('connecting') { Connecting… }
+        @case ('reconnecting') { Reconnecting… }
+        @case ('closed') { Closed }
+        @case ('error') { Offline }
+      }
+    </span>
+  </header>
+
+  <div class="messages" #list role="log" aria-live="polite">
+    @if (nextCursor()) {
+      <button
+        mat-button
+        type="button"
+        class="load-older"
+        [disabled]="loadingOlder()"
+        (click)="loadOlder()"
+      >
+        {{ loadingOlder() ? 'Loading…' : 'Load older messages' }}
+      </button>
+    }
+
+    @for (message of messages(); track message.id; let i = $index) {
+      <div class="message" [class.mine]="isMine(message)" [class.grouped]="!startsGroup(i)">
+        @if (startsGroup(i)) {
+          <span class="sender">{{ isMine(message) ? 'You' : message.sender.name }}</span>
+        }
+        <div class="bubble">
+          <p>{{ message.text }}</p>
+          <time [attr.datetime]="message.timestamp | date: 'yyyy-MM-ddTHH:mm:ss'" [title]="message.timestamp | date: 'medium'">
+            {{ message.timestamp | date: 'HH:mm' }}
+          </time>
+        </div>
+      </div>
+    } @empty {
+      @if (status() === 'live') {
+        <p class="empty">No messages yet. Say hi to your team!</p>
+      }
+    }
+  </div>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (status() === 'closed') {
+    <p class="error" role="alert">This chat has been closed.</p>
+  }
+
+  <form class="composer" (submit)="$event.preventDefault(); send()">
+    <textarea
+      rows="1"
+      placeholder="Write a message…"
+      aria-label="Message"
+      [value]="draft()"
+      [attr.maxlength]="maxLength"
+      [disabled]="status() === 'closed' || status() === 'error'"
+      (input)="onInput($event)"
+      (keydown)="onKeydown($event)"
+    ></textarea>
+    <button mat-icon-button type="submit" aria-label="Send message" [disabled]="!canSend()">
+      <mat-icon>send</mat-icon>
+    </button>
+  </form>
+</section>

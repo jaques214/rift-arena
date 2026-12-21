@@ -148,6 +148,10 @@
       </table>
     </div>
 
+    @if (team.teamId != null) {
+      <app-chat class="team-chat" type="team" [roomId]="team.teamId" [title]="team.name + ' Chat'" />
+    }
+
     @if (team.teamLeader?.nickname === nickname) {
       <div class="request">
         <button mat-flat-button class="btn-blue" type="submit" (click)="toggleDisplay()">

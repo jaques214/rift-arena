@@ -15,6 +15,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink } from '@angular/router';
+import { Chat } from '@components/chat/chat';
 import { NavBarComponent } from '@components/nav-bar/nav-bar.component';
 import { SharedFormFieldComponent } from '@components/shared-form-field/shared-form-field.component';
 import { UploadComponent, type UploadResponse } from '@components/upload/upload.component';
@@ -45,6 +46,7 @@ import type { Observable } from 'rxjs';
     ReactiveFormsModule,
     MatInputModule,
     NgOptimizedImage,
+    Chat,
   ],
 })
 export class ViewMyTeamComponent implements OnInit {
