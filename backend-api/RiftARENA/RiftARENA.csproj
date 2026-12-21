@@ -8,6 +8,11 @@
     <!-- "Docker" launch profile: join the compose network so "db" resolves, publish 5001,
          mount the HTTPS cert, and read secrets from the gitignored ..\.env -->
     <DockerfileContext>..</DockerfileContext>
+    <!-- Every build writes the Swagger document, generated from the controllers, to openapi.json. -->
+    <OpenApiGenerateDocuments>true</OpenApiGenerateDocuments>
+    <OpenApiGenerateDocumentsOnBuild>true</OpenApiGenerateDocumentsOnBuild>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)</OpenApiDocumentsDirectory>
+    <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
     <DockerfileRunArguments>--network backend-api_default -p 5001:5001 -v "$(MSBuildProjectDirectory)/certificates:/app/certificates:ro" --env-file "$(MSBuildProjectDirectory)/../.env"</DockerfileRunArguments>
   </PropertyGroup>
 
@@ -24,10 +29,15 @@
     </PackageReference>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Proxies" Version="11.0.1" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" Version="1.23.0" />
     <PackageReference Include="NuGet.Packaging" Version="8.0.1" />
     <PackageReference Include="NuGet.Protocol" Version="8.0.1" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="11.0.1" />
+    <PackageReference Include="Swashbuckle.AspNetCore.Newtonsoft" Version="11.0.1" />
     <PackageReference Include="Swashbuckle.AspNetCore.SwaggerUI" Version="11.0.1" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.25.0" />
   </ItemGroup>

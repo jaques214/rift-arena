@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RiftArena.Models.Contexts;
 using RiftArena.Models;
@@ -29,6 +30,9 @@ public class TournamentsController : ControllerBase
     /// <param name="tournament">Dados do torneio a ser criado.</param>
     /// <returns>Dados do torneio criado.</returns>
     [HttpPost("createTournament"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType<Tournament>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult createTournament([FromBody] Tournament tournament) {
         _service.CreateTournament(tournament, User.Identity.Name);
         _context.SaveChanges();
@@ -42,6 +46,8 @@ public class TournamentsController : ControllerBase
     /// <param name="tournament">Dados do torneio a ser iniciado.</param>
     /// <returns>Dados do torneio iniciado.</returns>
     [HttpPost("startTournament/{id:int}"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult startTournament(int id)
     {
         _service.StartTournament(id);
@@ -64,6 +70,7 @@ public class TournamentsController : ControllerBase
     /// <param name="id">Id do torneio.</param>
     /// <returns>Equipas e posição no torneio.</returns>
     [HttpGet("{id:int}/getTeamsInTournament", Name = "GetTeamsAndStagesInTournament")]
+    [ProducesResponseType<List<TeamTournament>>(StatusCodes.Status200OK)]
     public IActionResult GetTeamsAndStagesInTournament(int id)
     {
         return Ok(_service.GetTeamsAndStageByTournament(id));
@@ -78,6 +85,8 @@ public class TournamentsController : ControllerBase
     /// <param name="id">ID do torneio a ser pesquisado.</param>
     /// <returns>OK 200 e dados do torneio a ser pesquisado ou Bad Request 400 caso não exita o torneio a ser pesquisado.</returns>
     [HttpGet("{id:int}", Name = "GetTournament")]
+    [ProducesResponseType<Tournament>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<Tournament> GetByID(int id) {
         var tournament = _service.GetById(id);
         if (tournament == null) {
@@ -93,6 +102,8 @@ public class TournamentsController : ControllerBase
     /// </summary>
     /// <returns>OK 200 e lista dos torneios ou No content 204 caso não haja conteúdo.</returns>
     [HttpGet]
+    [ProducesResponseType<IEnumerable<Tournament>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public ActionResult<Tournament> GetAll() {
         var tournaments = _service.GetAll();
         if (tournaments == null) {
@@ -106,6 +117,8 @@ public class TournamentsController : ControllerBase
     /// </summary>
     /// <returns>Ok 200 e lista dos torneios criados pelo user logado ou No content 204 caso não haja conteúdo.</returns>
     [HttpGet("getUserTournaments"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType<IEnumerable<Tournament>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public ActionResult<Tournament> GetAllUserTournaments()
     {
         var myTournaments =  _service.GetAllUserTournaments(User.Identity.Name);
@@ -126,7 +139,9 @@ public class TournamentsController : ControllerBase
     /// <param name="id">ID do torneio a ser eliminado.</param>
     /// <returns>OK 200</returns>
     [HttpDelete("{id:int}"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public ActionResult<Tournament> DeleteTournament(int id) {
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    public ActionResult DeleteTournament(int id) {
         _service.DeleteTournament(id, User.Identity.Name);
         _context.SaveChanges();
         return Ok();
@@ -140,6 +155,9 @@ public class TournamentsController : ControllerBase
     /// <param name="tournament">Dados do torneio para serem atualizados.</param>
     /// <returns>OK 200</returns>
     [HttpPut("{id:int}"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult UpdateTournament(int id, [FromBody] Tournament tournament) {
         _service.UpdateTournament(id, tournament, User.Identity.Name);
         _context.SaveChanges();
@@ -153,7 +171,9 @@ public class TournamentsController : ControllerBase
     /// <param name="id">ID do torneio a ser publicado.</param>
     /// <returns>OK 200</returns>
     [HttpPut("{id:int}/publish"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    public ActionResult<Tournament> PublishTournament(int id)
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    public ActionResult PublishTournament(int id)
     {
         _service.PublishTournament(id, User.Identity.Name);
         _context.SaveChanges();
@@ -166,6 +186,8 @@ public class TournamentsController : ControllerBase
     /// <param name="id">ID do torneio a ser atualizado.</param>
     /// <returns>Ok 200</returns>
     [HttpPut("{id:int}/addMyTeam"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult AddTeam(int id){
         _service.AddTeam(id, User.Identity.Name);
         return Ok();

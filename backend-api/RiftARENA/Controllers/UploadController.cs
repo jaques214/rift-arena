@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using System.IO;
 using System.Net.Http.Headers;
 using System;
+
+using RiftArena.Models;
 
 namespace RiftArena.Controllers;
 
@@ -14,6 +17,8 @@ public class UploadController : ControllerBase
     /// </summary>
     /// <returns>Nome do ficheiro que levou upload</returns>
     [HttpPost, DisableRequestSizeLimit]
+    [ProducesResponseType<UploadResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public IActionResult Upload()
     {
         try

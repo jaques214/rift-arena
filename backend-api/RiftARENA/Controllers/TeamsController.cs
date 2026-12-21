@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RiftArena.Models.Contexts;
 using RiftArena.Models;
@@ -31,20 +32,14 @@ public class TeamsController : Controller
     /// <param name="team">Equipa a ser criada</param>
     /// <returns>Equipa criada</returns>
     [HttpPost("createTeam"),Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType<Team>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult CreateTeam([FromBody] Team team)
     {
-        try
-        {
-            //mando o id do utilizador logado para o servidor.
-            _service.CreateTeam(team, User.Identity.Name);
-            _context.SaveChanges();
-            return CreatedAtRoute("GetTeam", new { id = team.TeamId }, team);
-
-        }
-        catch (AppException ex)
-        {
-            return BadRequest(new { message = ex.Message });
-        }
+        //mando o id do utilizador logado para o servidor.
+        _service.CreateTeam(team, User.Identity.Name);
+        _context.SaveChanges();
+        return CreatedAtRoute("GetTeam", new { id = team.TeamId }, team);
     }
     /// <summary>
     /// Método que retorna um winRate da equipa
@@ -52,6 +47,8 @@ public class TeamsController : Controller
     /// <param name="tag">tag da equipa a retornar</param>
     /// <returns>WinRate da equipa indicada</returns>
     [HttpPost("CalculateWinRate"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType<double>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     public ActionResult GetWinRate([FromBody]Team team)
     {
         var winRate = _service.getTeamWinRate(team.Tag);
@@ -66,6 +63,8 @@ public class TeamsController : Controller
     /// <returns>Equipa com ID fornecido</returns>
     //GET: api/Teams/{id: int}
     [HttpGet("{id:int}", Name = "GetTeam")]
+    [ProducesResponseType<Team>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<Team> GetByID(int id)
     {
 
@@ -84,6 +83,8 @@ public class TeamsController : Controller
     /// <returns>Equipa com Tag fornecida</returns>
     //GET: api/Teams/{Tag}
     [HttpGet("{Tag}", Name = "GetTeamByTag")]
+    [ProducesResponseType<Team>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public ActionResult<Team> GetByTag (string Tag)
     {
         var teamCon = _service.GetByTag(Tag);
@@ -99,6 +100,8 @@ public class TeamsController : Controller
     /// <returns>Todas as equipas existentes</returns>
     //GET: api/Teams 
     [HttpGet]
+    [ProducesResponseType<IEnumerable<Team>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     public ActionResult<Team> GetAll()
     {
         var teamsCon = _service.GetAll();
@@ -126,7 +129,8 @@ public class TeamsController : Controller
     /// <returns>Ok</returns>
     [HttpDelete,Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     //[HttpDelete("{id:int}")]
-    public ActionResult<Team> DeleteTeam()
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public ActionResult DeleteTeam()
     {
         _service.DeleteTeam(User.Identity.Name);
 
@@ -140,6 +144,9 @@ public class TeamsController : Controller
     /// <param name="team">Equipa com as edições feitas</param>
     /// <returns>Equipa editada</returns>
     [HttpPut, Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult UpdateTeam([FromBody] Team team)
     {
         _service.UpdateTeam(team, User.Identity.Name);
@@ -156,6 +163,9 @@ public class TeamsController : Controller
     /// <param name="user">User que será adicionado</param>
     /// <returns>Ok</returns>
     [HttpPost("addMember/{id:int}"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult AddMember([FromBody] User user,int id)
     {
         _service.AddMember(user.Nickname,id);
@@ -171,6 +181,9 @@ public class TeamsController : Controller
     /// <param name="user">User que será removido</param>
     /// <returns>Ok</returns>
     [HttpDelete("removeMember"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult RemoveMember([FromBody] User user)
     {
         _service.RemoveMember(user.Nickname, User.Identity.Name);
@@ -186,6 +199,9 @@ public class TeamsController : Controller
     /// <param name="userNickname">Nickname do utilizador a substituir caso seja o teamLeader a sair.</param>
     /// <returns>OK 200</returns>
     [HttpPut("leaveTeam"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult LeaveTeam([FromBody] User userNickname){
         _service.LeaveTeam(User.Identity.Name, userNickname);
         return Ok();

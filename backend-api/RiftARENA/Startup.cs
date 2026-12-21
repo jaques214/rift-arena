@@ -39,7 +39,8 @@ public class Startup(IConfiguration configuration)
                 .UseLazyLoadingProxies();
         });
 
-        services.AddControllers().AddNewtonsoftJson(options =>
+        // AppExceptionFilter: service errors (AppException) become 400 { message } instead of 500.
+        services.AddControllers(options => options.Filters.Add<AppExceptionFilter>()).AddNewtonsoftJson(options =>
         {
             options.SerializerSettings.ReferenceLoopHandling = Newtonsoft.Json.ReferenceLoopHandling.Ignore;
             // Enums as strings (e.g. "NOT_PUBLISHED"); numbers are still accepted on input.
@@ -59,7 +60,19 @@ public class Startup(IConfiguration configuration)
         services.AddSwaggerGen(c =>
         {
             c.SwaggerDoc("v1", new OpenApiInfo { Title = "RiftARENA", Version = "v1" });
+
+            // "Authorize" in Swagger UI takes the token from api/Users/login, without the "Bearer " prefix.
+            c.AddSecurityDefinition(AuthorizeOperationFilter.SchemeId, new OpenApiSecurityScheme
+            {
+                Type = SecuritySchemeType.Http,
+                Scheme = "bearer",
+                BearerFormat = "JWT",
+                Description = "JWT returned by POST api/Users/login."
+            });
+            c.OperationFilter<AuthorizeOperationFilter>();
         });
+        // Describe models as Newtonsoft serializes them ([JsonIgnore], enums as strings).
+        services.AddSwaggerGenNewtonsoftSupport();
 
         /*services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(JwtBearerDefaults.AuthenticationScheme, Options =>
         {
