@@ -1,10 +1,10 @@
 // Karma entry point
-import { NgModule, provideZonelessChangeDetection } from '@angular/core';
-import { getTestBed } from '@angular/core/testing';
+import { NgModule, provideZonelessChangeDetection } from "@angular/core";
+import { getTestBed } from "@angular/core/testing";
 import {
   BrowserTestingModule,
   platformBrowserTesting,
-} from '@angular/platform-browser/testing';
+} from "@angular/platform-browser/testing";
 
 @NgModule({ providers: [provideZonelessChangeDetection()] })
 class ZonelessTestingModule {}

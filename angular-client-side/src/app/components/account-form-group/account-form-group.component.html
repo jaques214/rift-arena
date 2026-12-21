@@ -47,7 +47,7 @@
     </div>
   }
   @if (serverError(); as error) {
-    <mat-error role="alert">{{ error }}</mat-error>
+    <mat-error>{{ error }}</mat-error>
   }
   <div>
     <button mat-flat-button class="btn-blue" type="submit" [disabled]="submitting()">

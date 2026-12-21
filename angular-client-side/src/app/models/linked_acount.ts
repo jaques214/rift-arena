@@ -1,5 +1,5 @@
-import type { FieldInput } from '../shared/utils';
-import type { User } from './user';
+import type { FieldInput } from "../shared/utils";
+import type { User } from "./user";
 
 export type LinkedAccount = {
   puuid?: string;
@@ -17,35 +17,48 @@ export type LinkedAccount = {
 
 export const accountFields = (): FieldInput[] => [
   {
-    id: 'gameName',
-    name: 'gameName',
-    type: 'text',
-    label: 'Riot ID game name',
-    placeholder: 'e.g. Faker',
-    iconLabel: 'account circle icon',
-    icon: 'account_circle',
+    id: "gameName",
+    name: "gameName",
+    type: "text",
+    label: "Riot ID game name",
+    placeholder: "e.g. Faker",
+    iconLabel: "account circle icon",
+    icon: "account_circle",
   },
   {
-    id: 'tagLine',
-    name: 'tagLine',
-    type: 'text',
-    label: 'Tag',
-    placeholder: 'e.g. KR1 (without #)',
-    iconLabel: 'tag icon',
-    icon: 'tag',
+    id: "tagLine",
+    name: "tagLine",
+    type: "text",
+    label: "Tag",
+    placeholder: "e.g. KR1 (without #)",
+    iconLabel: "tag icon",
+    icon: "tag",
   },
   {
-    id: 'region',
-    name: 'region',
-    placeholder: 'Select region',
-    type: 'select',
-    label: 'Region',
-    value: 'region',
-    iconLabel: 'place icon',
-    icon: 'place',
+    id: "region",
+    name: "region",
+    placeholder: "Select region",
+    type: "select",
+    label: "Region",
+    value: "region",
+    iconLabel: "place icon",
+    icon: "place",
     values: [
-      'br1', 'eun1', 'euw1', 'jp1', 'kr', 'la1', 'la2', 'me1', 'na1', 'oc1',
-      'ru', 'sg2', 'tr1', 'tw2', 'vn2',
+      "br1",
+      "eun1",
+      "euw1",
+      "jp1",
+      "kr",
+      "la1",
+      "la2",
+      "me1",
+      "na1",
+      "oc1",
+      "ru",
+      "sg2",
+      "tr1",
+      "tw2",
+      "vn2",
     ],
   },
 ];
