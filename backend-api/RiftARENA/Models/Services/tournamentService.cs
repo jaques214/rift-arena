@@ -1,8 +1,8 @@
-﻿using RiftArena.Models.Contexts;
+﻿using RiftArena.Helpers;
+using RiftArena.Models.Contexts;
 using System.Collections.Generic;
 using System.Linq;
 using System;
-using System.IO;
 
 namespace RiftArena.Models.Services;
 
@@ -25,11 +25,13 @@ public class TournamentService : ITournamentService
 {
     private RiftArenaContext _context;
     private readonly ITeamService _teamService;
+    private readonly IImageStore _images;
 
-    public TournamentService(RiftArenaContext context, ITeamService teamService)
+    public TournamentService(RiftArenaContext context, ITeamService teamService, IImageStore images)
     {
         _context = context;
         _teamService = teamService;
+        _images = images;
     }
 
     /// <summary>
@@ -333,6 +335,8 @@ public class TournamentService : ITournamentService
             throw new AppException("Invalid date.");
         if (tournament.Region == null)
             throw new AppException("Choose a region.");
+        if (tournament.Poster != null)
+            tournament.Poster = _images.RequireExisting(tournament.Poster);
 
 
         var user = _context.Users.SingleOrDefault(x => x.Nickname == userID);
@@ -362,6 +366,8 @@ public class TournamentService : ITournamentService
 
         if (tournamentSer == null)
             throw new AppException("Tournament not found!");
+
+        var oldPoster = tournamentSer.Poster;
 
         if (tournamentSer.CreatorNickname == userID)
         {
@@ -408,12 +414,7 @@ public class TournamentService : ITournamentService
 
                 if (tournament.Poster != tournamentSer.Poster && tournament.Poster != null)
                 {
-                    if (File.Exists(tournamentSer.Poster))
-                    {
-                        File.Delete(tournamentSer.Poster);
-                    }
-
-                    tournamentSer.Poster = tournament.Poster;
+                    tournamentSer.Poster = _images.RequireExisting(tournament.Poster);
                 }
 
                 if (tournament.Region != null)
@@ -433,6 +434,10 @@ public class TournamentService : ITournamentService
 
         _context.Tournaments.Update(tournamentSer);
         _context.SaveChanges();
+
+        if (tournamentSer.Poster != oldPoster)
+            _images.DeleteIfUnused(oldPoster);
+
         return GetById(tournamentSer.TournamentId);
     }
 
@@ -446,13 +451,10 @@ public class TournamentService : ITournamentService
         var tournament = _context.Tournaments.Find(id);
         if (tournament != null && tournament.CreatorNickname == userID)
         {
-            if (File.Exists(tournament.Poster))
-            {
-                File.Delete(tournament.Poster);
-            }
-
             _context.Tournaments.Remove(tournament);
             _context.SaveChanges();
+
+            _images.DeleteIfUnused(tournament.Poster);
         }
         else
         {

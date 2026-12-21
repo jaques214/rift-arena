@@ -56,19 +56,29 @@ export class UploadComponent implements OnInit {
         reportProgress: true,
         observe: 'events',
       })
-      .subscribe((event) => {
-        if (event.type === HttpEventType.UploadProgress)
-          this.progress = Math.round((100 * event.loaded) / (event.total ?? 0));
-        else if (event.type === HttpEventType.Response) {
-          if (event.body === null) {
-            console.error('Upload endpoint returned an empty response.');
-            return;
+      .subscribe({
+        next: (event) => {
+          if (event.type === HttpEventType.UploadProgress)
+            this.progress = Math.round((100 * event.loaded) / (event.total ?? 0));
+          else if (event.type === HttpEventType.Response) {
+            if (event.body === null) {
+              console.error('Upload endpoint returned an empty response.');
+              return;
+            }
+            this.message = 'Upload success.';
+            this.onUploadFinished.emit(event.body);
+            // The server stores the image under a name of its own; the poster must use that name.
+            this.savePoster(event.body.dbPath);
           }
-          this.message = 'Upload success.';
-          this.onUploadFinished.emit(event.body);
-        }
+        },
+        error: (err) => {
+          this.message = err?.error?.message ?? 'Upload failed.';
+          console.log(err);
+        },
       });
+  };
 
+  private savePoster(poster: string) {
     const team = this.teamObj();
     const user = this.userObj();
 
@@ -76,7 +86,7 @@ export class UploadComponent implements OnInit {
       this.editValues = {
         Name: team.name,
         Tag: team.tag,
-        Poster: fileToUpload.name,
+        Poster: poster,
       };
       this.teamRestService.updateTeam(this.editValues).subscribe({
         next: (updatedTeam) => this.teamUpdated.emit(updatedTeam),
@@ -86,7 +96,7 @@ export class UploadComponent implements OnInit {
       this.editValues = {
         Password: user.password,
         Email: user.email,
-        Poster: fileToUpload.name,
+        Poster: poster,
       };
       this.userRestService.updateUser(this.editValues).subscribe({
         next: () => {
@@ -95,5 +105,5 @@ export class UploadComponent implements OnInit {
         error: (err) => console.log(err),
       });
     }
-  };
+  }
 }

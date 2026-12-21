@@ -5,8 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using RiftArena.Models;
 using RiftArena.Models.Contexts;
-using System.IO;
-using Microsoft.AspNetCore.Hosting;
+using RiftArena.Helpers;
 
 namespace RiftArena.Models.Services;
 
@@ -28,12 +27,12 @@ public class TeamServices : ITeamService
 {
     private RiftArenaContext _context;
 
-    private readonly IWebHostEnvironment _env;
+    private readonly IImageStore _images;
 
-    public TeamServices(RiftArenaContext context, IWebHostEnvironment env)
+    public TeamServices(RiftArenaContext context, IImageStore images)
     {
         _context = context;
-        this._env = env;
+        _images = images;
     }
 
     /// <summary>
@@ -113,6 +112,9 @@ public class TeamServices : ITeamService
         if (_context.Teams.Any(x => x.TeamLeader == team.TeamLeader))
             throw new AppException("TeamLeader\"" + team.TeamLeader + "\"is already taken");
 
+        if (team.Poster != null)
+            team.Poster = _images.RequireExisting(team.Poster);
+
 
         team.TeamLeader = leader.Nickname;
         team.Members.Add(leader);
@@ -163,14 +165,10 @@ public class TeamServices : ITeamService
                 teamSer.Tag = team.Tag;
         }
 
+        var oldPoster = teamSer.Poster;
         if (team.Poster != teamSer.Poster && team.Poster != null)
         {
-            if (File.Exists(teamSer.Poster))
-            {
-                File.Delete(teamSer.Poster);
-            }
-
-            teamSer.Poster = team.Poster;
+            teamSer.Poster = _images.RequireExisting(team.Poster);
         }
 
         for (int i = 0; i < teamSer.Members.Count; i++)
@@ -181,6 +179,9 @@ public class TeamServices : ITeamService
 
         _context.Teams.Update(teamSer);
         _context.SaveChanges();
+
+        if (teamSer.Poster != oldPoster)
+            _images.DeleteIfUnused(oldPoster);
 
         return GetByID(teamSer.TeamId);
     }
@@ -199,14 +200,10 @@ public class TeamServices : ITeamService
                 _context.Users.Update(team.Members[i]);
             }
 
-            if (File.Exists(team.Poster))
-            {
-                File.Delete(team.Poster);
-            }
-
-
             _context.Teams.Remove(team);
             _context.SaveChanges();
+
+            _images.DeleteIfUnused(team.Poster);
         }
     }
 

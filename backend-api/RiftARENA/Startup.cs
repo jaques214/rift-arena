@@ -13,7 +13,6 @@ using System;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using RiftArena.Helpers;
-using Microsoft.AspNetCore.Http.Features;
 using System.IO;
 using System.Reflection;
 using Microsoft.Extensions.FileProviders;
@@ -49,14 +48,6 @@ public class Startup(IConfiguration configuration)
         });
 
         services.AddCors();
-
-
-        services.Configure<FormOptions>(o =>
-        {
-            o.ValueCountLimit = int.MaxValue;
-            o.MultipartBodyLengthLimit = int.MaxValue;
-            o.MemoryBufferThreshold = int.MaxValue;
-        });
 
         services.AddSwaggerGen(c =>
         {
@@ -130,6 +121,7 @@ public class Startup(IConfiguration configuration)
         services.AddScoped<IUserService, UserServices>();
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();
+        services.AddScoped<IImageStore, ImageStore>();
         services.AddAuthentication(IISDefaults.AuthenticationScheme);
     }
 
@@ -171,9 +163,20 @@ public class Startup(IConfiguration configuration)
         app.UseHttpsRedirection();
 
         app.UseStaticFiles();
-        app.UseStaticFiles(new StaticFileOptions{
-            FileProvider = new PhysicalFileProvider(Path.Combine(Directory.GetCurrentDirectory(), @"Resources")),
-            RequestPath = new PathString("/Resources")
+
+        // Uploaded posters. Only images are accepted now, but older uploads may be anything, so the
+        // browser is told not to guess types and to run nothing it is served from here.
+        var imagesRoot = ImageStore.RootFor(env);
+        Directory.CreateDirectory(imagesRoot);
+        app.UseStaticFiles(new StaticFileOptions
+        {
+            FileProvider = new PhysicalFileProvider(imagesRoot),
+            RequestPath = new PathString(ImageStore.RequestPath),
+            OnPrepareResponse = ctx =>
+            {
+                ctx.Context.Response.Headers.XContentTypeOptions = "nosniff";
+                ctx.Context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; sandbox";
+            }
         });
 
 

@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RiftArena.Models;
+using RiftArena.Helpers;
 using RiftArena.Models.Contexts;
 using System;
 using System.Collections.Generic;
@@ -37,12 +38,14 @@ public class UserServices : IUserService
 {
     private RiftArenaContext _context;
     private readonly IRiotAccountService _riot;
+    private readonly IImageStore _images;
 
 
-    public UserServices(RiftArenaContext context, IRiotAccountService riot)
+    public UserServices(RiftArenaContext context, IRiotAccountService riot, IImageStore images)
     {
         _context = context;
         _riot = riot;
+        _images = images;
     }
 
     //Retorna uma lista com os pedidos de um determinado User
@@ -188,15 +191,11 @@ public class UserServices : IUserService
         if (user == null)
             throw new AppException("User not found");
 
-
-        if (userParam.Poster != user.Poster && userParam != null)
+        // A missing Poster leaves the current one (editing the email doesn't send it).
+        var oldPoster = user.Poster;
+        if (userParam.Poster != null && userParam.Poster != user.Poster)
         {
-            if (File.Exists(user.Poster))
-            {
-                File.Delete(user.Poster);
-            }
-            user.Poster = userParam.Poster;
-
+            user.Poster = _images.RequireExisting(userParam.Poster);
         }
         if (userParam.Email != null)
         {
@@ -216,6 +215,9 @@ public class UserServices : IUserService
 
         _context.Users.Update(user);
         _context.SaveChanges();
+
+        if (user.Poster != oldPoster)
+            _images.DeleteIfUnused(oldPoster);
     }
 
     /// <summary>
@@ -227,13 +229,12 @@ public class UserServices : IUserService
         var user = GetByUsername(username);
         if (user != null)
         {
-            if (File.Exists(user.Poster))
-            {
-                File.Delete(user.Poster);
-            }
             _context.Users.Remove(user);
-            _context.LinkedAccounts.Remove(user.LinkedAccount);
+            if (user.LinkedAccount != null)
+                _context.LinkedAccounts.Remove(user.LinkedAccount);
             _context.SaveChanges();
+
+            _images.DeleteIfUnused(user.Poster);
         }
     }
 

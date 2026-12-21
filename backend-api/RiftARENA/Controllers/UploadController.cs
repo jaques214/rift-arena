@@ -1,54 +1,35 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using System.IO;
-using System.Net.Http.Headers;
-using System;
-
+using RiftArena.Helpers;
 using RiftArena.Models;
 
 namespace RiftArena.Controllers;
 
 [Route("api/[controller]")]
 [ApiController]
-public class UploadController : ControllerBase
+public class UploadController(IImageStore images) : ControllerBase
 {
+    // Room for the multipart boundaries and headers around the image.
+    private const long MaxRequestBytes = ImageStore.MaxBytes + 64 * 1024;
+
     /// <summary>
-    /// Método que permite fazer o upload de ficheiros para o projeto
+    /// Método que permite fazer o upload de uma imagem (PNG, JPEG, GIF ou WebP, até 5 MB) para usar como poster.
     /// </summary>
-    /// <returns>Nome do ficheiro que levou upload</returns>
-    [HttpPost, DisableRequestSizeLimit]
+    /// <returns>Nome com que a imagem foi guardada, a enviar como Poster</returns>
+    [HttpPost, Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [RequestSizeLimit(MaxRequestBytes)]
+    [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     [ProducesResponseType<UploadResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public IActionResult Upload()
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> Upload(CancellationToken ct)
     {
-        try
-        {
-            var file = Request.Form.Files[0];
-            var folderName = Path.Combine("Resources", "Images");
-            var pathToSave = Path.Combine(Directory.GetCurrentDirectory(), folderName);
+        var form = await Request.ReadFormAsync(ct);
+        var fileName = await images.SaveAsync(form.Files.Count > 0 ? form.Files[0] : null, ct);
 
-            if (file.Length > 0)
-            {
-                var fileName = ContentDispositionHeaderValue.Parse(file.ContentDisposition).FileName.Trim('"');
-                var fullPath = Path.Combine(pathToSave, fileName);
-                var dbPath = fileName;
-                Console.WriteLine(fullPath);
-                Console.WriteLine(dbPath);
-                using (var stream = new FileStream(fullPath, FileMode.Create))
-                {
-                    file.CopyTo(stream);
-                }
-
-                return Ok(new { dbPath });
-            }
-            else
-            {
-                return BadRequest();
-            }
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ex.Message);
-        }
+        return Ok(new UploadResponse(fileName));
     }
 }
