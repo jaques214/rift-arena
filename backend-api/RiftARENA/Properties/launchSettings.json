@@ -21,12 +21,15 @@
     "Docker": {
       "commandName": "Docker",
       "launchBrowser": true,
-      "launchUrl": "{Scheme}://{ServiceHost}:{ServicePort}/api/",
+      "launchUrl": "https://localhost:5001/swagger",
       "environmentVariables": {
-        "ASPNETCORE_URLS": "https://+:443;http://+:80"
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "https://+:5001",
+        "Kestrel__Endpoints__Https__Url": "https://+:5001",
+        "Kestrel__Endpoints__Https__Certificate__Path": "/app/certificates/localhost.pfx"
       },
-      "publishAllPorts": true,
-      "useSSL": true
+      "publishAllPorts": false,
+      "useSSL": false
     }
   },
   "$schema": "http://json.schemastore.org/launchsettings.json"
