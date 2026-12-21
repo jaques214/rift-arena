@@ -15,6 +15,7 @@ using Microsoft.IdentityModel.Tokens;
 using RiftArena.Helpers;
 using Microsoft.AspNetCore.Http.Features;
 using System.IO;
+using System.Reflection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -86,25 +87,31 @@ public class Startup(IConfiguration configuration)
                 ValidateAudience = false
             };
         });*/
-        var appSettingsSection = Configuration.GetSection("AppSettings");
-        services.Configure<AppSettings>(appSettingsSection);
+        // The token is a secret kept out of git (appsettings.json / .env), so it is only read when a
+        // request needs it: the build-time OpenAPI generation, which also runs in CI (e.g. CodeQL),
+        // starts the app without it.
+        services.Configure<AppSettings>(Configuration.GetSection("AppSettings"));
 
         // configure jwt authentication
-        var appSettings = appSettingsSection.Get<AppSettings>();
-        var key = Encoding.ASCII.GetBytes(appSettings.Token);
         services.AddAuthentication(x =>
             {
                 x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
                 x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
             })
-            .AddJwtBearer(x =>
+            .AddJwtBearer();
+        services.AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
+            .Configure<IOptions<AppSettings>>((x, appSettings) =>
             {
+                var token = appSettings.Value.Token;
+                if (string.IsNullOrWhiteSpace(token))
+                    throw new InvalidOperationException("AppSettings:Token is not configured.");
+
                 x.RequireHttpsMetadata = false;
                 x.SaveToken = true;
                 x.TokenValidationParameters = new TokenValidationParameters
                 {
                     ValidateIssuerSigningKey = true,
-                    IssuerSigningKey = new SymmetricSecurityKey(key),
+                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(token)),
                     ValidateIssuer = false,
                     ValidateAudience = false
                 };
@@ -141,8 +148,12 @@ public class Startup(IConfiguration configuration)
             c.RoutePrefix = "swagger";
         });
 
-        using (var scope = app.ApplicationServices.CreateScope())
+        // The build starts the app through GetDocument.Insider to write openapi.json; it must not touch the database then.
+        var isOpenApiGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
+        if (!isOpenApiGeneration)
         {
+            using var scope = app.ApplicationServices.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<RiftArenaContext>();
             var logger = scope.ServiceProvider.GetRequiredService<ILogger<Startup>>();
 
