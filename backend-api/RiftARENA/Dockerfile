@@ -2,8 +2,7 @@
 
 FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS base
 WORKDIR /app
-EXPOSE 80
-EXPOSE 443
+EXPOSE 5001
 
 FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 ARG BUILD_CONFIGURATION=Release
@@ -21,4 +20,8 @@ RUN dotnet publish "./RiftARENA.csproj" -c $BUILD_CONFIGURATION -o /app/publish 
 FROM base AS final
 WORKDIR /app
 COPY --from=publish /app/publish .
+# Run as the image's unprivileged "app" user. It can write only the uploaded posters folder
+# (a volume in docker-compose.yml); the app itself stays read-only to it.
+RUN mkdir -p /app/Resources/Images && chown "$APP_UID" /app/Resources/Images
+USER $APP_UID
 ENTRYPOINT ["dotnet", "RiftARENA.dll"]
