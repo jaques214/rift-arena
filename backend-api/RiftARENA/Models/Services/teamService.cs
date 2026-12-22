@@ -183,10 +183,11 @@ public class TeamServices : ITeamService
             teamSer.Poster = _images.RequireExisting(team.Poster);
         }
 
-        for (int i = 0; i < teamSer.Members.Count; i++)
+        // Members find their team by its tag. Use the team's tag after the edit: the request's is null
+        // when the tag isn't being changed, which used to detach every member from the team.
+        foreach (var member in teamSer.Members)
         {
-            teamSer.Members[i].TeamTag = team.Tag;
-            _context.Users.Update(teamSer.Members[i]);
+            member.TeamTag = teamSer.Tag;
         }
 
         _context.Teams.Update(teamSer);
