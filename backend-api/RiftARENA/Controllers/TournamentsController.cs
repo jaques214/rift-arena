@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.IO;
 using System.Net.Http.Headers;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace RiftArena.Controllers;
 
@@ -30,12 +31,12 @@ public class TournamentsController : ControllerBase
     /// <param name="request">Dados do torneio a ser criado.</param>
     /// <returns>Dados do torneio criado.</returns>
     [HttpPost("createTournament"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<Tournament>(StatusCodes.Status201Created)]
+    [ProducesResponseType<TournamentResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult createTournament([FromBody] CreateTournamentRequest request) {
         var tournament = _service.CreateTournament(request, User.Identity.Name);
-        return CreatedAtRoute("GetTournament", new { id = tournament.TournamentId }, tournament);
+        return CreatedAtRoute("GetTournament", new { id = tournament.TournamentId }, TournamentResponse.From(tournament));
     }
 
     //POST: api/Tournaments/StartTournament
@@ -69,10 +70,10 @@ public class TournamentsController : ControllerBase
     /// <param name="id">Id do torneio.</param>
     /// <returns>Equipas e posição no torneio.</returns>
     [HttpGet("{id:int}/getTeamsInTournament", Name = "GetTeamsAndStagesInTournament")]
-    [ProducesResponseType<List<TeamTournament>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<List<TeamPlacementResponse>>(StatusCodes.Status200OK)]
     public IActionResult GetTeamsAndStagesInTournament(int id)
     {
-        return Ok(_service.GetTeamsAndStageByTournament(id));
+        return Ok(_service.GetTeamsAndStageByTournament(id).Select(TeamPlacementResponse.From).ToList());
     }
 
 
@@ -84,15 +85,14 @@ public class TournamentsController : ControllerBase
     /// <param name="id">ID do torneio a ser pesquisado.</param>
     /// <returns>OK 200 e dados do torneio a ser pesquisado ou Bad Request 400 caso não exita o torneio a ser pesquisado.</returns>
     [HttpGet("{id:int}", Name = "GetTournament")]
-    [ProducesResponseType<Tournament>(StatusCodes.Status200OK)]
+    [ProducesResponseType<TournamentResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<Tournament> GetByID(int id) {
+    public ActionResult<TournamentResponse> GetByID(int id) {
         var tournament = _service.GetById(id);
         if (tournament == null) {
             return NotFound();
-        } else {
-            return Ok(tournament);
         }
+        return TournamentResponse.From(tournament);
     }
 
     //GET: api/Tournaments
@@ -101,35 +101,19 @@ public class TournamentsController : ControllerBase
     /// </summary>
     /// <returns>OK 200 e lista dos torneios ou No content 204 caso não haja conteúdo.</returns>
     [HttpGet]
-    [ProducesResponseType<IEnumerable<Tournament>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public ActionResult<Tournament> GetAll() {
-        var tournaments = _service.GetAll();
-        if (tournaments == null) {
-            return NoContent();
-        } else {
-            return Ok(tournaments);
-        }
+    [ProducesResponseType<IEnumerable<TournamentResponse>>(StatusCodes.Status200OK)]
+    public ActionResult<IEnumerable<TournamentResponse>> GetAll() {
+        return Ok(_service.GetAll().Select(TournamentResponse.From).ToList());
     }
     /// <summary>
     /// Método que retorna uma lista com todos os torneios criados pelo user logado.
     /// </summary>
     /// <returns>Ok 200 e lista dos torneios criados pelo user logado ou No content 204 caso não haja conteúdo.</returns>
     [HttpGet("getUserTournaments"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<IEnumerable<Tournament>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public ActionResult<Tournament> GetAllUserTournaments()
+    [ProducesResponseType<IEnumerable<TournamentResponse>>(StatusCodes.Status200OK)]
+    public ActionResult<IEnumerable<TournamentResponse>> GetAllUserTournaments()
     {
-        var myTournaments =  _service.GetAllUserTournaments(User.Identity.Name);
-        if (myTournaments == null)
-        {
-            return NoContent();
-        }
-        else
-        {
-            return Ok(myTournaments);
-        }
-
+        return Ok(_service.GetAllUserTournaments(User.Identity.Name).Select(TournamentResponse.From).ToList());
     }
     //DELETE: api/Tournaments/{id}
     /// <summary>
