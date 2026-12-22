@@ -39,13 +39,15 @@ public class UserServices : IUserService
     private RiftArenaContext _context;
     private readonly IRiotAccountService _riot;
     private readonly IImageStore _images;
+    private readonly ITeamService _teams;
 
 
-    public UserServices(RiftArenaContext context, IRiotAccountService riot, IImageStore images)
+    public UserServices(RiftArenaContext context, IRiotAccountService riot, IImageStore images, ITeamService teams)
     {
         _context = context;
         _riot = riot;
         _images = images;
+        _teams = teams;
     }
 
     //Retorna uma lista com os pedidos de um determinado User
@@ -229,6 +231,20 @@ public class UserServices : IUserService
         var user = GetByUsername(username);
         if (user != null)
         {
+            // Teams and tournaments name their leader and creator by nickname. Deleting the account
+            // from under them would leave them leaderless, so that's refused while they are active.
+            if (_context.Teams.Any(t => t.TeamLeader == user.Nickname))
+                throw new AppException("You lead a team. Make another member the leader, or delete the team, before deleting your account.");
+
+            if (_context.Tournaments.Any(t => t.CreatorNickname == user.Nickname
+                    && t.State != Status.Closed && t.State != Status.Canceled))
+                throw new AppException("You have tournaments that haven't ended. Delete them, or wait for them to end, before deleting your account.");
+
+            // A plain member leaves their team first, so its member count stays right.
+            if (user.TeamTag != null && _teams.GetByTag(user.TeamTag) != null)
+                _teams.LeaveTeam(user.Nickname, null);
+
+            _context.Requests.RemoveRange(user.Requests.ToList());
             _context.Users.Remove(user);
             if (user.LinkedAccount != null)
                 _context.LinkedAccounts.Remove(user.LinkedAccount);
@@ -253,7 +269,11 @@ public class UserServices : IUserService
         if (string.IsNullOrWhiteSpace(user.Nickname))
             throw new AppException("Nickname is required");
 
-        if (_context.Users.Any(x => x.Nickname == user.Nickname))
+        // A deleted account's nickname stays taken while a team or (finished) tournament still names
+        // it as leader or creator: its new owner would otherwise control them.
+        if (_context.Users.Any(x => x.Nickname == user.Nickname)
+            || _context.Teams.Any(t => t.TeamLeader == user.Nickname)
+            || _context.Tournaments.Any(t => t.CreatorNickname == user.Nickname))
             throw new AppException("Username \"" + user.Nickname + "\" is already taken");
 
         byte[] passwordHash, passwordSalt;

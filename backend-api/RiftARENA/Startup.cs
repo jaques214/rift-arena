@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using RiftArena.Models.Contexts;
 using RiftArena.Models.Services;
 using System;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using RiftArena.Helpers;
@@ -105,6 +106,23 @@ public class Startup(IConfiguration configuration)
                     IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(token)),
                     ValidateIssuer = false,
                     ValidateAudience = false
+                };
+
+                // The API finds the caller by the token's nickname. A token must still name a live
+                // account with its user ID: otherwise, once an account is deleted, its tokens would
+                // act as whoever registers that nickname next.
+                x.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async ctx =>
+                    {
+                        var nickname = ctx.Principal?.FindFirstValue(ClaimTypes.Name);
+                        var exists = int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+                            && nickname != null
+                            && await ctx.HttpContext.RequestServices.GetRequiredService<RiftArenaContext>()
+                                .Users.AnyAsync(u => u.UserID == userId && u.Nickname == nickname, ctx.HttpContext.RequestAborted);
+                        if (!exists)
+                            ctx.Fail("The account this token was issued to no longer exists.");
+                    }
                 };
             });
 
