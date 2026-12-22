@@ -19,11 +19,13 @@ public record LinkedAccountResponse(
     long SummonerLevel,
     string Rank,
     string Region,
-    bool Validated)
+    bool Validated,
+    int? VerificationIconId)
 {
     public static LinkedAccountResponse From(LinkedAccount a) => a == null
         ? null
-        : new(a.GameName, a.TagLine, a.Username, a.ProfileIconID, a.SummonerLevel, a.Rank, a.Region, a.Validated);
+        : new(a.GameName, a.TagLine, a.Username, a.ProfileIconID, a.SummonerLevel, a.Rank, a.Region, a.Validated,
+            a.Validated ? null : a.VerificationIconId);
 }
 
 /// <summary>A user's public profile: no email, no invites.</summary>

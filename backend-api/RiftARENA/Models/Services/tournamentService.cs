@@ -470,11 +470,17 @@ public class TournamentService : ITournamentService
         else
         {
             var team = _context.Teams.SingleOrDefault(x => x.Tag == user.TeamTag);
-            var teamLeader = _context.Users.SingleOrDefault(x => x.Nickname == team.TeamLeader);
 
             if (team == null || team.TeamLeader != user.Nickname)
             {
                 throw new AppException("Only teamLeader will be able to register for the tournament.");
+            }
+
+            // Rank and region must be real: every player's Riot account has to be verified.
+            var unverified = team.Members.Where(m => m.LinkedAccount?.Validated != true).Select(m => m.Nickname).ToList();
+            if (unverified.Count > 0)
+            {
+                throw new AppException($"Every member must verify their Riot account first: {string.Join(", ", unverified)}.");
             }
             else if (tournament.Stages.Any(t => t.TeamId == team.TeamId))
             {
@@ -484,7 +490,7 @@ public class TournamentService : ITournamentService
             {
                 throw new AppException("The team's rank is not in agreement.");
             }
-            else if (teamLeader?.LinkedAccount?.Region != tournament.Region)
+            else if (user.LinkedAccount?.Region != tournament.Region)
             {
                 throw new AppException("The team region does not belong to the tournament region.");
             }

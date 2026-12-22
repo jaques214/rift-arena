@@ -102,6 +102,10 @@ public class TeamServices : ITeamService
         if (leader.LinkedAccount == null)
             throw new AppException("Linked Account is required");
 
+        // The team's rank and region come from this account, so it must be the player's own.
+        if (!leader.LinkedAccount.Validated)
+            throw new AppException("Verify your Riot account before creating a team.");
+
         if (string.IsNullOrWhiteSpace(team.Name))
             throw new AppException("Team name is required");
 
@@ -256,6 +260,11 @@ public class TeamServices : ITeamService
         if (user.LinkedAccount == null)
         {
             throw new AppException("Linked Account is required");
+        }
+
+        if (!user.LinkedAccount.Validated)
+        {
+            throw new AppException("Verify your Riot account before joining a team.");
         }
 
         if (user.LinkedAccount.Region != teamLeader?.LinkedAccount?.Region)

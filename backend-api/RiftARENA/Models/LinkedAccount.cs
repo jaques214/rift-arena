@@ -17,4 +17,9 @@ public class LinkedAccount
     public string Rank { get; set; }
     public string Region { get; set; }
     public bool Validated { get; set; }
+    /// <summary>
+    /// The profile icon the player must equip to prove they own the account, picked at random when it is
+    /// linked. Null once validated.
+    /// </summary>
+    public int? VerificationIconId { get; set; }
 }

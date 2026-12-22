@@ -37,15 +37,12 @@
       }
     }
   }
-  @if (dataDragon.profileIconUrl(verificationIconId); as verifyIcon) {
-    <div class="verify-hint">
-      <img [ngSrc]="verifyIcon" width="48" height="48" alt="Verification profile icon" />
-      <p>
-        The account must have played League of Legends in the chosen region. To verify that it's
-        yours, equip this profile icon in the League client.
-      </p>
-    </div>
-  }
+  <div class="verify-hint">
+    <p>
+      The account must have played League of Legends in the chosen region. To verify that it's
+      yours, you'll then be asked to equip a profile icon in the League client.
+    </p>
+  </div>
   @if (serverError(); as error) {
     <mat-error>{{ error }}</mat-error>
   }

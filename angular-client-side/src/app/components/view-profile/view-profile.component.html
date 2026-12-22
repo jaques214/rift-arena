@@ -116,6 +116,17 @@
             <button mat-stroked-button type="button" (click)="verifyRiotAccount()">Verify</button>
           }
         </p>
+        @if (!account.validated && account.verificationIconId != null) {
+          <div class="verify-hint">
+            @if (dataDragon.profileIconUrl(account.verificationIconId); as verifyIcon) {
+              <img [ngSrc]="verifyIcon" width="48" height="48" alt="Verification profile icon" />
+            }
+            <p>
+              To prove this account is yours, equip profile icon {{ account.verificationIconId }}
+              in the League client, then press Verify. You can change it back afterwards.
+            </p>
+          </div>
+        }
       </div>
     </div>
     @if (riotMessage(); as message) {

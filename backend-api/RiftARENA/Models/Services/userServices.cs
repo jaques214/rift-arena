@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 
@@ -62,8 +63,21 @@ public class UserServices : IUserService
 
         return userTemp.Requests;
     }
-    // Riot asks players to equip this profile icon to prove they own the account.
-    public const int VerificationIconId = 7;
+    // A player proves they own a Riot account by equipping a profile icon picked at random when they
+    // link it. Icons 0–28 are the starter icons every account owns.
+    private const int FirstStarterIconId = 0;
+    private const int LastStarterIconId = 28;
+
+    private static int NewVerificationIconId(int currentIconId)
+    {
+        // Never the icon already equipped, or the check would pass without the player doing anything.
+        int icon;
+        do
+        {
+            icon = RandomNumberGenerator.GetInt32(FirstStarterIconId, LastStarterIconId + 1);
+        } while (icon == currentIconId);
+        return icon;
+    }
 
     //Conecta a conta riot retornando já o user atualizado
     public async Task<User> LinkRiotAsync(string userNickname, string gameName, string tagLine, string region)
@@ -75,8 +89,17 @@ public class UserServices : IUserService
 
         var player = await _riot.GetPlayerByRiotIdAsync(gameName, tagLine, region);
 
-        if (_context.Users.Any(u => u.LinkedAccount.Puuid == player.Puuid))
-            throw new AppException($"{player.RiotId} is already linked to another RiftArena account.");
+        // Only a verified link keeps others out. An unverified one proves nothing, so whoever links the
+        // account next takes it over, and the first to verify keeps it.
+        var holder = _context.Users.FirstOrDefault(u => u.LinkedAccount.Puuid == player.Puuid);
+        if (holder != null)
+        {
+            if (holder.LinkedAccount.Validated)
+                throw new AppException($"{player.RiotId} is already linked to another RiftArena account.");
+
+            holder.LinkedAccount = null;
+            holder.ContaRiot = null;
+        }
 
         // A row left behind by an earlier unlink is reused instead of clashing on the PUUID key.
         var linkedTemp = _context.LinkedAccounts.Find(player.Puuid);
@@ -87,6 +110,9 @@ public class UserServices : IUserService
         }
 
         Apply(linkedTemp, player);
+        // Whatever an earlier holder of the row proved doesn't carry over.
+        linkedTemp.Validated = false;
+        linkedTemp.VerificationIconId = NewVerificationIconId(player.ProfileIconId);
         userTemp.LinkedAccount = linkedTemp;
         userTemp.ContaRiot = player.RiotId;
 
@@ -111,9 +137,22 @@ public class UserServices : IUserService
         var player = await _riot.GetPlayerByPuuidAsync(linkedTemp.Puuid, linkedTemp.Region);
         Apply(linkedTemp, player);
 
-        if (!linkedTemp.Validated)
-            throw new AppException("Equip the verification profile icon in the League client, then try again.");
+        if (linkedTemp.Validated)
+            return linkedTemp;
 
+        // Links made before icons were picked at random have none yet.
+        if (linkedTemp.VerificationIconId == null)
+        {
+            linkedTemp.VerificationIconId = NewVerificationIconId(player.ProfileIconId);
+            throw new AppException($"Equip profile icon {linkedTemp.VerificationIconId} in the League client, then try again.");
+        }
+
+        if (player.ProfileIconId != linkedTemp.VerificationIconId)
+            throw new AppException($"Equip profile icon {linkedTemp.VerificationIconId} in the League client, then try again.");
+
+        // Once verified, the player may change their icon back.
+        linkedTemp.Validated = true;
+        linkedTemp.VerificationIconId = null;
         return linkedTemp;
     }
 
@@ -132,8 +171,6 @@ public class UserServices : IUserService
         linked.ProfileIconID = player.ProfileIconId;
         linked.SummonerLevel = player.SummonerLevel;
         linked.Rank = player.Rank;
-        // Once verified, the player may change their icon back.
-        linked.Validated |= player.ProfileIconId == VerificationIconId;
     }
 
     //Desvincula a conta RIOT vinculada de um user
