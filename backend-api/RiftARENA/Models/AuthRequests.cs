@@ -26,10 +26,12 @@ public static class PasswordPolicy
 public class RegisterRequest
 {
     [Required]
+    [MaxLength(FieldLengths.Nickname)]
     [RegularExpression(@"^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z1-9])+[a-z]*)*)$", ErrorMessage = "Invalid nickname")]
     public string Nickname { get; set; }
 
     [Required]
+    [MaxLength(FieldLengths.Email)]
     [RegularExpression(@"^[a-z._\d]+\@[a-z]+(\.[a-z]+)*$", ErrorMessage = "Invalid email")]
     public string Email { get; set; }
 
@@ -41,7 +43,7 @@ public class RegisterRequest
 public class LoginRequest
 {
     [Required]
-    [StringLength(64)]
+    [StringLength(FieldLengths.Nickname)]
     public string Nickname { get; set; }
 
     // Only an upper bound: passwords set before the policy may be shorter than its minimum.

@@ -16,7 +16,7 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222140918_AddRiotVerificationIcon";
+    public override string LastMigrationId => "20261222173958_AddUniqueIndexesAndLengths";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -36,25 +36,30 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("GameName")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
 
                 b.Property<int>("ProfileIconID")
                     .HasColumnType("int");
 
                 b.Property<string>("Rank")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Region")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
 
                 b.Property<long>("SummonerLevel")
                     .HasColumnType("bigint");
 
                 b.Property<string>("TagLine")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(16)
+                    .HasColumnType("nvarchar(16)");
 
                 b.Property<string>("Username")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(49)
+                    .HasColumnType("nvarchar(49)");
 
                 b.Property<bool>("Validated")
                     .HasColumnType("bit");
@@ -76,7 +81,8 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(messageId);
 
                 b.Property<string>("Message")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<int?>("TournamentId")
                     .HasColumnType("int");
@@ -109,7 +115,8 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.Property<string>("UserNickname")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
 
                 b.HasKey("RequestId");
 
@@ -135,22 +142,27 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.Property<string>("Name")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
 
                 b.Property<int>("NumberMembers")
                     .HasColumnType("int");
 
                 b.Property<string>("Poster")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<string>("Rank")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Tag")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
 
                 b.Property<string>("TeamLeader")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
 
                 b.Property<int>("TournamentsWon")
                     .HasColumnType("int");
@@ -159,6 +171,18 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.HasKey("TeamId");
+
+                b.HasIndex("Name")
+                    .IsUnique()
+                    .HasFilter("[Name] IS NOT NULL");
+
+                b.HasIndex("Tag")
+                    .IsUnique()
+                    .HasFilter("[Tag] IS NOT NULL");
+
+                b.HasIndex("TeamLeader")
+                    .IsUnique()
+                    .HasFilter("[TeamLeader] IS NOT NULL");
 
                 b.ToTable("Teams");
             });
@@ -198,40 +222,48 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(tournamentId);
 
                 b.Property<string>("CreatorNickname")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
 
                 b.Property<DateTime>("Date")
                     .HasColumnType("datetime2");
 
                 b.Property<string>("Description")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
 
                 b.Property<string>("FinalWinner")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
 
                 b.Property<int>("MaxTeams")
                     .HasColumnType("int");
 
                 b.Property<string>("Name")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
 
                 b.Property<int>("NumberOfTeams")
                     .HasColumnType("int");
 
                 b.Property<string>("Poster")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<float>("Prize")
                     .HasColumnType("real");
 
                 b.Property<string>("Rank")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
 
                 b.Property<string>("Region")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
 
                 b.Property<string>("Stage")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(8)
+                    .HasColumnType("nvarchar(8)");
 
                 b.Property<int>("State")
                     .HasColumnType("int");
@@ -268,16 +300,19 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(userID);
 
                 b.Property<string>("ContaRiot")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(49)
+                    .HasColumnType("nvarchar(49)");
 
                 b.Property<string>("Email")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(254)
+                    .HasColumnType("nvarchar(254)");
 
                 b.Property<string>("LinkedAccountID")
                     .HasColumnType("nvarchar(450)");
 
                 b.Property<string>("Nickname")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(32)
+                    .HasColumnType("nvarchar(32)");
 
                 b.Property<int>("NumVitoriasTotal")
                     .HasColumnType("int");
@@ -289,17 +324,25 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasColumnType("varbinary(max)");
 
                 b.Property<string>("Poster")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(255)
+                    .HasColumnType("nvarchar(255)");
 
                 b.Property<int?>("TeamId")
                     .HasColumnType("int");
 
                 b.Property<string>("TeamTag")
-                    .HasColumnType("nvarchar(max)");
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
 
                 b.HasKey("UserID");
 
-                b.HasIndex("LinkedAccountID");
+                b.HasIndex("LinkedAccountID")
+                    .IsUnique()
+                    .HasFilter("[LinkedAccountID] IS NOT NULL");
+
+                b.HasIndex("Nickname")
+                    .IsUnique()
+                    .HasFilter("[Nickname] IS NOT NULL");
 
                 b.HasIndex("TeamId");
 

@@ -23,22 +23,30 @@ public class Tournament
 
     public int NumberOfTeams { get; set; }
 
+    [MaxLength(FieldLengths.TournamentName)]
     public string Name { get; set;}
 
+    [MaxLength(FieldLengths.Description)]
     public string Description { get; set;}
 
     [RegularExpression(@"^([A-Z]+)$", ErrorMessage = "Rank can only be capital letters")]
+    [MaxLength(FieldLengths.Rank)]
     public string Rank { get; set; }
 
+    [MaxLength(FieldLengths.Region)]
     public string Region { get; set; }
 
+    // The winning team's tag.
+    [MaxLength(FieldLengths.TeamTag)]
     public string FinalWinner { get; set; }
 
     public float Prize { get; set; }
 
+    [MaxLength(FieldLengths.Poster)]
     public string Poster { get; set; }
 
     public virtual List<Team> Stages { get; set; }
+    [MaxLength(FieldLengths.Stage)]
     public string Stage {get; set;}
     public virtual List<TournamentStage> FinalStages { get; set; }
 
@@ -48,6 +56,7 @@ public class Tournament
 
     public virtual DateTime Date { get; set; }
 
+    [MaxLength(FieldLengths.Nickname)]
     public string CreatorNickname {get; set; }
 
     public int MaxTeams {get; set;}

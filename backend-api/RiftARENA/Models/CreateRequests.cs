@@ -10,6 +10,7 @@ namespace RiftArena.Models;
 public class CreateTeamRequest
 {
     [Required]
+    [MaxLength(FieldLengths.TeamName)]
     public string Name { get; set; }
 
     [Required]
@@ -17,6 +18,7 @@ public class CreateTeamRequest
     public string Tag { get; set; }
 
     /// <summary>File name returned by api/Upload.</summary>
+    [MaxLength(FieldLengths.Poster)]
     public string Poster { get; set; }
 }
 
@@ -24,19 +26,23 @@ public class CreateTeamRequest
 public class CreateTournamentRequest
 {
     [Required]
+    [MaxLength(FieldLengths.TournamentName)]
     public string Name { get; set; }
 
+    [MaxLength(FieldLengths.Description)]
     public string Description { get; set; }
 
     /// <summary>4, 8 or 16.</summary>
     public int MaxTeams { get; set; }
 
     [Required]
+    [MaxLength(FieldLengths.Rank)]
     [RegularExpression(@"^([A-Z]+)$", ErrorMessage = "Rank can only be capital letters")]
     public string Rank { get; set; }
 
     /// <summary>Platform region, e.g. "euw1".</summary>
     [Required]
+    [MaxLength(FieldLengths.Region)]
     public string Region { get; set; }
 
     public DateTime Date { get; set; }
@@ -44,5 +50,6 @@ public class CreateTournamentRequest
     public float Prize { get; set; }
 
     /// <summary>File name returned by api/Upload.</summary>
+    [MaxLength(FieldLengths.Poster)]
     public string Poster { get; set; }
 }

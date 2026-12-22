@@ -28,6 +28,17 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
             .HasForeignKey(tt => tt.TournamentId)
             .OnDelete(DeleteBehavior.NoAction);
 
+        // The services check these before saving, but two requests at once can both pass the check.
+        // The indexes make the second one fail instead (see AppExceptionFilter for its message).
+        // SQL Server leaves NULLs out of them, and compares text without case, as the checks do.
+        modelBuilder.Entity<User>().HasIndex(u => u.Nickname).IsUnique();
+        // One RiftArena account per Riot account.
+        modelBuilder.Entity<User>().HasIndex("LinkedAccountID").IsUnique();
+        modelBuilder.Entity<Team>().HasIndex(t => t.Name).IsUnique();
+        modelBuilder.Entity<Team>().HasIndex(t => t.Tag).IsUnique();
+        // One team per leader.
+        modelBuilder.Entity<Team>().HasIndex(t => t.TeamLeader).IsUnique();
+
         base.OnModelCreating(modelBuilder);
     }
 }

@@ -2222,6 +2222,7 @@
         "type": "object",
         "properties": {
           "name": {
+            "maxLength": 50,
             "minLength": 1,
             "type": "string"
           },
@@ -2231,6 +2232,7 @@
             "type": "string"
           },
           "poster": {
+            "maxLength": 255,
             "type": "string",
             "nullable": true
           }
@@ -2246,10 +2248,12 @@
         "type": "object",
         "properties": {
           "name": {
+            "maxLength": 100,
             "minLength": 1,
             "type": "string"
           },
           "description": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           },
@@ -2258,11 +2262,13 @@
             "format": "int32"
           },
           "rank": {
+            "maxLength": 20,
             "minLength": 1,
             "pattern": "^([A-Z]+)$",
             "type": "string"
           },
           "region": {
+            "maxLength": 10,
             "minLength": 1,
             "type": "string"
           },
@@ -2275,6 +2281,7 @@
             "format": "float"
           },
           "poster": {
+            "maxLength": 255,
             "type": "string",
             "nullable": true
           }
@@ -2348,14 +2355,17 @@
         "type": "object",
         "properties": {
           "gameName": {
+            "maxLength": 32,
             "type": "string",
             "nullable": true
           },
           "tagLine": {
+            "maxLength": 16,
             "type": "string",
             "nullable": true
           },
           "region": {
+            "maxLength": 10,
             "type": "string",
             "nullable": true
           }
@@ -2370,14 +2380,17 @@
             "nullable": true
           },
           "gameName": {
+            "maxLength": 32,
             "type": "string",
             "nullable": true
           },
           "tagLine": {
+            "maxLength": 16,
             "type": "string",
             "nullable": true
           },
           "username": {
+            "maxLength": 49,
             "type": "string",
             "nullable": true
           },
@@ -2390,10 +2403,12 @@
             "format": "int64"
           },
           "rank": {
+            "maxLength": 20,
             "type": "string",
             "nullable": true
           },
           "region": {
+            "maxLength": 10,
             "type": "string",
             "nullable": true
           },
@@ -2458,7 +2473,7 @@
         "type": "object",
         "properties": {
           "nickname": {
-            "maxLength": 64,
+            "maxLength": 32,
             "minLength": 0,
             "type": "string"
           },
@@ -2478,6 +2493,7 @@
             "format": "int32"
           },
           "message": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           },
@@ -2527,11 +2543,13 @@
         "type": "object",
         "properties": {
           "nickname": {
+            "maxLength": 32,
             "minLength": 1,
             "pattern": "^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z1-9])+[a-z]*)*)$",
             "type": "string"
           },
           "email": {
+            "maxLength": 254,
             "minLength": 1,
             "pattern": "^[a-z._\\d]+\\@[a-z]+(\\.[a-z]+)*$",
             "type": "string"
@@ -2552,6 +2570,7 @@
             "format": "int32"
           },
           "userNickname": {
+            "maxLength": 32,
             "type": "string",
             "nullable": true
           },
@@ -2619,19 +2638,23 @@
             "format": "int32"
           },
           "name": {
+            "maxLength": 50,
             "type": "string",
             "nullable": true
           },
           "tag": {
+            "maxLength": 3,
             "pattern": "^[A-Z]{3}$",
             "type": "string",
             "nullable": true
           },
           "teamLeader": {
+            "maxLength": 32,
             "type": "string",
             "nullable": true
           },
           "rank": {
+            "maxLength": 20,
             "pattern": "^([A-Z]+)$",
             "type": "string",
             "nullable": true
@@ -2664,6 +2687,7 @@
             "nullable": true
           },
           "poster": {
+            "maxLength": 255,
             "type": "string",
             "nullable": true
           },
@@ -2866,23 +2890,28 @@
             "format": "int32"
           },
           "name": {
+            "maxLength": 100,
             "type": "string",
             "nullable": true
           },
           "description": {
+            "maxLength": 2000,
             "type": "string",
             "nullable": true
           },
           "rank": {
+            "maxLength": 20,
             "pattern": "^([A-Z]+)$",
             "type": "string",
             "nullable": true
           },
           "region": {
+            "maxLength": 10,
             "type": "string",
             "nullable": true
           },
           "finalWinner": {
+            "maxLength": 3,
             "type": "string",
             "nullable": true
           },
@@ -2891,6 +2920,7 @@
             "format": "float"
           },
           "poster": {
+            "maxLength": 255,
             "type": "string",
             "nullable": true
           },
@@ -2902,6 +2932,7 @@
             "nullable": true
           },
           "stage": {
+            "maxLength": 8,
             "type": "string",
             "nullable": true
           },
@@ -2927,6 +2958,7 @@
             "format": "date-time"
           },
           "creatorNickname": {
+            "maxLength": 32,
             "type": "string",
             "nullable": true
           },
@@ -3040,16 +3072,19 @@
             "format": "int32"
           },
           "nickname": {
+            "maxLength": 32,
             "pattern": "^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z1-9])+[a-z]*)*)$",
             "type": "string",
             "nullable": true
           },
           "email": {
+            "maxLength": 254,
             "pattern": "^[a-z._\\d]+\\@[a-z]+(\\.[a-z]+)*$",
             "type": "string",
             "nullable": true
           },
           "contaRiot": {
+            "maxLength": 49,
             "type": "string",
             "nullable": true
           },
@@ -3068,10 +3103,12 @@
             "nullable": true
           },
           "teamTag": {
+            "maxLength": 3,
             "type": "string",
             "nullable": true
           },
           "poster": {
+            "maxLength": 255,
             "type": "string",
             "nullable": true
           }
