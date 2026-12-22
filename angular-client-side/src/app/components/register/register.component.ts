@@ -30,7 +30,7 @@ export class RegisterComponent implements OnInit {
       {
         nickname: ['', Validators.required],
         email: ['', [Validators.required, Validators.email]],
-        password: ['', Validators.required],
+        password: ['', [Validators.required, Validators.minLength(8), Validators.maxLength(128)]],
         new_password: ['', Validators.required],
       },
       {

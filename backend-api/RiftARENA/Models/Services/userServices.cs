@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 
@@ -245,11 +246,8 @@ public class UserServices : IUserService
         // update password if it was entered
         if (!string.IsNullOrWhiteSpace(password))
         {
-            byte[] passwordHash, passwordSalt;
-            CreatePasswordHash(password, out passwordHash, out passwordSalt);
-
-            user.PasswordHash = passwordHash;
-            user.PasswordSalt = passwordSalt;
+            PasswordPolicy.Check(password);
+            SetPassword(user, password);
         }
 
         _context.Users.Update(user);
@@ -303,6 +301,8 @@ public class UserServices : IUserService
         if (string.IsNullOrWhiteSpace(password))
             throw new AppException("Password is required");
 
+        PasswordPolicy.Check(password);
+
         if (string.IsNullOrWhiteSpace(user.Nickname))
             throw new AppException("Nickname is required");
 
@@ -313,11 +313,7 @@ public class UserServices : IUserService
             || _context.Tournaments.Any(t => t.CreatorNickname == user.Nickname))
             throw new AppException("Username \"" + user.Nickname + "\" is already taken");
 
-        byte[] passwordHash, passwordSalt;
-        CreatePasswordHash(password, out passwordHash, out passwordSalt);
-
-        user.PasswordHash = passwordHash;
-        user.PasswordSalt = passwordSalt;
+        SetPassword(user, password);
 
         _context.Users.Add(user);
         _context.SaveChanges();
@@ -325,35 +321,39 @@ public class UserServices : IUserService
         return user;
     }
 
-    private static void CreatePasswordHash(string password, out byte[] passwordHash, out byte[] passwordSalt)
-    {
-        if (password == null) throw new ArgumentNullException("password");
-        if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("Value cannot be empty or whitespace only string.", "password");
+    // Passwords are hashed with ASP.NET Core Identity's hasher: PBKDF2-HMAC-SHA512, 100,000 iterations,
+    // random salt, all in one self-describing value that PasswordHash stores (PasswordSalt is then null).
+    // Accounts created before used a single HMAC-SHA512 keyed by PasswordSalt. Those still verify and
+    // are re-hashed the next time their owner logs in.
+    private static readonly PasswordHasher<User> Hasher = new();
 
-        using (var hmac = new System.Security.Cryptography.HMACSHA512())
-        {
-            passwordSalt = hmac.Key;
-            passwordHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-        }
+    // Verified against when the nickname doesn't exist, so a failed login takes as long either way
+    // and its timing doesn't tell which nicknames are registered.
+    private static readonly Lazy<string> MissingUserHash = new(() => Hasher.HashPassword(new User(), Guid.NewGuid().ToString()));
+
+    private static void SetPassword(User user, string password)
+    {
+        user.PasswordHash = Convert.FromBase64String(Hasher.HashPassword(user, password));
+        user.PasswordSalt = null;
     }
 
-    public static bool VerifyPasswordHash(string password, byte[] storedHash, byte[] storedSalt)
+    private static bool VerifyPassword(User user, string password, out bool needsRehash)
     {
-        if (password == null) throw new ArgumentNullException("password");
-        if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("Value cannot be empty or whitespace only string.", "password");
-        if (storedHash.Length != 64) throw new ArgumentException("Invalid length of password hash (64 bytes expected).", "passwordHash");
-        if (storedSalt.Length != 128) throw new ArgumentException("Invalid length of password salt (128 bytes expected).", "passwordHash");
+        needsRehash = false;
+        if (user.PasswordHash is not { Length: > 0 })
+            return false;
 
-        using (var hmac = new System.Security.Cryptography.HMACSHA512(storedSalt))
+        if (user.PasswordSalt is { Length: > 0 })
         {
-            var computedHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-            for (int i = 0; i < computedHash.Length; i++)
-            {
-                if (computedHash[i] != storedHash[i]) return false;
-            }
+            using var hmac = new HMACSHA512(user.PasswordSalt);
+            var computed = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
+            needsRehash = CryptographicOperations.FixedTimeEquals(computed, user.PasswordHash);
+            return needsRehash;
         }
 
-        return true;
+        var result = Hasher.VerifyHashedPassword(user, Convert.ToBase64String(user.PasswordHash), password);
+        needsRehash = result == PasswordVerificationResult.SuccessRehashNeeded;
+        return result != PasswordVerificationResult.Failed;
     }
 
     /// <summary>
@@ -370,15 +370,22 @@ public class UserServices : IUserService
         }
 
         var user = _context.Users.SingleOrDefault(x => x.Nickname == username);
-        if (user != null)
+        if (user == null)
         {
-            if (VerifyPasswordHash(password, user.PasswordHash, user.PasswordSalt))
-            {
-                return user;
-            }
+            Hasher.VerifyHashedPassword(new User(), MissingUserHash.Value, password);
+            return null;
         }
 
-        return null;
+        if (!VerifyPassword(user, password, out var needsRehash))
+            return null;
+
+        if (needsRehash)
+        {
+            SetPassword(user, password);
+            _context.SaveChanges();
+        }
+
+        return user;
     }
 
 

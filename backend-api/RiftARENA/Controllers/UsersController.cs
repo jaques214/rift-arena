@@ -15,6 +15,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -68,6 +69,7 @@ public class UsersController : ControllerBase
     /// <param name="acc">Riot ID (game name e tag) e região da conta RIOT a ser vinculada</param>
     /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("vincularConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Riot)]
     [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> linkContaRiot([FromBody] LinkRiotRequest acc)
@@ -83,6 +85,7 @@ public class UsersController : ControllerBase
     /// </summary>
     /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("validarConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Riot)]
     [ProducesResponseType<RiotValidationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ValidateRiotAccount()
@@ -108,6 +111,7 @@ public class UsersController : ControllerBase
 
     //Vai atualizar as informações da conta Riot do utilizador
     [HttpPost("updateRiot"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Riot)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> UpdateStatsRiotAccount()
@@ -140,6 +144,7 @@ public class UsersController : ControllerBase
     /// <returns>Ok 200 e utilizador registado ou Bad Request 400 e mensagem de erro</returns>
     [AllowAnonymous]
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimits.Register)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult Register([FromBody] RegisterRequest request)
@@ -278,6 +283,7 @@ public class UsersController : ControllerBase
     /// <returns>OK 200 e ID, nickname e token do utilizador.</returns>
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimits.Login)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult LoginAuthenticate([FromBody] LoginRequest userLogin)

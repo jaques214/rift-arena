@@ -126,14 +126,18 @@ export class SharedFormGroupComponent implements OnInit {
         this.message = 'Not a valid email';
         break;
       case 'password':
-        this.message = 'Not a valid password';
+        this.message = 'Passwords must be 8 to 128 characters';
         break;
       case 'new_password':
         this.message = 'Password and Confirm Password must be match.';
         break;
     }
 
-    return authForm.get(name)?.hasError(name) || authForm.get(name)?.errors?.['matching']
+    const errors = authForm.get(name)?.errors;
+    return authForm.get(name)?.hasError(name) ||
+      errors?.['matching'] ||
+      errors?.['minlength'] ||
+      errors?.['maxlength']
       ? this.message
       : '';
   }

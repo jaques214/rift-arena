@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using RiftArena.Helpers;
 using RiftArena.Models;
 
@@ -21,6 +22,7 @@ public class UploadController(IImageStore images) : ControllerBase
     /// </summary>
     /// <returns>Nome com que a imagem foi guardada, a enviar como Poster</returns>
     [HttpPost, Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Upload)]
     [RequestSizeLimit(MaxRequestBytes)]
     [RequestFormLimits(MultipartBodyLengthLimit = MaxRequestBytes)]
     [ProducesResponseType<UploadResponse>(StatusCodes.Status200OK)]

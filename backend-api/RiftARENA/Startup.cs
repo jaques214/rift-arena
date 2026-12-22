@@ -49,6 +49,7 @@ public class Startup(IConfiguration configuration)
         });
 
         services.AddCors();
+        services.AddAppRateLimits();
 
         services.AddSwaggerGen(c =>
         {
@@ -207,6 +208,8 @@ public class Startup(IConfiguration configuration)
             .AllowAnyHeader());
 
         app.UseAuthentication();
+        // After authentication, so per-user limits know who is calling; posters served above don't count.
+        app.UseRateLimiter();
         app.UseAuthorization();
             
 
