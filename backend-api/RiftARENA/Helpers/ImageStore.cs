@@ -5,6 +5,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.EntityFrameworkCore;
+using RiftArena.Models;
 using RiftArena.Models.Contexts;
 using RiftArena.Models.Services;
 
@@ -16,8 +18,11 @@ namespace RiftArena.Helpers;
 /// </summary>
 public interface IImageStore
 {
-    /// <summary>Saves an uploaded image under a new random name and returns that name.</summary>
-    Task<string> SaveAsync(IFormFile file, CancellationToken ct = default);
+    /// <summary>
+    /// Saves an image uploaded by a user under a new random name and returns that name. Throws AppException
+    /// when the user already has <see cref="ImageStore.MaxUnusedUploads"/> uploads that no poster uses.
+    /// </summary>
+    Task<string> SaveAsync(IFormFile file, int userId, CancellationToken ct = default);
 
     /// <summary>Checks that a poster sent by a client names an image in the store, and returns it. Throws AppException otherwise.</summary>
     string RequireExisting(string fileName);
@@ -28,6 +33,12 @@ public interface IImageStore
     /// Values that are not a bare file name in the store are ignored.
     /// </summary>
     void DeleteIfUnused(string fileName);
+
+    /// <summary>
+    /// Deletes the uploads that no poster has used for <paramref name="unusedFor"/> since they were uploaded,
+    /// and returns how many. Only images saved by <see cref="SaveAsync"/> are ever deleted.
+    /// </summary>
+    int DeleteAbandoned(TimeSpan unusedFor);
 }
 
 public class ImageStore(IWebHostEnvironment env, RiftArenaContext context) : IImageStore
@@ -35,6 +46,12 @@ public class ImageStore(IWebHostEnvironment env, RiftArenaContext context) : IIm
     public const long MaxBytes = 5 * 1024 * 1024;
 
     public const string RequestPath = "/Resources/Images";
+
+    // Enough for a new profile, team and tournament poster at once, with a couple of retries.
+    public const int MaxUnusedUploads = 5;
+
+    // How long an upload may wait for its poster before the cleanup deletes it.
+    public static readonly TimeSpan AbandonedAfter = TimeSpan.FromDays(1);
 
     public static string RootFor(IWebHostEnvironment env) => Path.Combine(env.ContentRootPath, "Resources", "Images");
 
@@ -52,8 +69,13 @@ public class ImageStore(IWebHostEnvironment env, RiftArenaContext context) : IIm
 
     private static readonly string[] AllowedExtensions = [".png", ".jpg", ".jpeg", ".gif", ".webp"];
 
-    public async Task<string> SaveAsync(IFormFile file, CancellationToken ct = default)
+    public async Task<string> SaveAsync(IFormFile file, int userId, CancellationToken ct = default)
     {
+        // Each unused upload waits a day for its cleanup, so this caps what one account can store.
+        if (await Unused().CountAsync(u => u.UserID == userId, ct) >= MaxUnusedUploads)
+            throw new AppException($"You have {MaxUnusedUploads} uploaded images that aren't used as a poster yet. " +
+                "Use one, or wait a day for them to be deleted, before uploading another.");
+
         if (file == null || file.Length == 0)
             throw new AppException("Choose an image to upload.");
         if (file.Length > MaxBytes)
@@ -71,10 +93,23 @@ public class ImageStore(IWebHostEnvironment env, RiftArenaContext context) : IIm
 
         Directory.CreateDirectory(_root);
         var fileName = Guid.NewGuid().ToString("N") + extension;
+        var path = Path.Combine(_root, fileName);
 
-        await using (var output = new FileStream(Path.Combine(_root, fileName), FileMode.CreateNew, FileAccess.Write))
+        try
         {
-            await file.CopyToAsync(output, ct);
+            await using (var output = new FileStream(path, FileMode.CreateNew, FileAccess.Write))
+            {
+                await file.CopyToAsync(output, ct);
+            }
+
+            context.Uploads.Add(new Upload { FileName = fileName, UserID = userId, UploadedAt = DateTime.UtcNow });
+            await context.SaveChangesAsync(ct);
+        }
+        catch
+        {
+            // Without its row the cleanup would never find the file.
+            File.Delete(path);
+            throw;
         }
 
         return fileName;
@@ -99,9 +134,31 @@ public class ImageStore(IWebHostEnvironment env, RiftArenaContext context) : IIm
             || context.Teams.Any(t => t.Poster == fileName)
             || context.Tournaments.Any(t => t.Poster == fileName);
 
-        if (!inUse && File.Exists(path))
+        if (inUse)
+            return;
+
+        if (File.Exists(path))
             File.Delete(path);
+        context.Uploads.Where(u => u.FileName == fileName).ExecuteDelete();
     }
+
+    public int DeleteAbandoned(TimeSpan unusedFor)
+    {
+        var cutoff = DateTime.UtcNow - unusedFor;
+        var abandoned = Unused().Where(u => u.UploadedAt < cutoff).Select(u => u.FileName).ToList();
+
+        // DeleteIfUnused checks each one again, in case it became a poster since the query.
+        foreach (var fileName in abandoned)
+            DeleteIfUnused(fileName);
+
+        return abandoned.Count;
+    }
+
+    /// <summary>Uploads that no user, team or tournament shows as its poster.</summary>
+    private IQueryable<Upload> Unused() => context.Uploads.Where(u =>
+        !context.Users.Any(x => x.Poster == u.FileName)
+        && !context.Teams.Any(x => x.Poster == u.FileName)
+        && !context.Tournaments.Any(x => x.Poster == u.FileName));
 
     /// <summary>The full path of a bare file name inside the store, or null for anything else (paths, "..", empty).</summary>
     private string Resolve(string fileName)

@@ -11,6 +11,7 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
     public DbSet<LinkedAccount> LinkedAccounts { get; set; }
     public DbSet<Messages> Messages { get; set; }
     public DbSet<TeamTournament> TeamTournaments { get; set; }
+    public DbSet<Upload> Uploads { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -38,6 +39,10 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
         modelBuilder.Entity<Team>().HasIndex(t => t.Tag).IsUnique();
         // One team per leader.
         modelBuilder.Entity<Team>().HasIndex(t => t.TeamLeader).IsUnique();
+
+        // The upload quota counts a user's uploads; the cleanup looks for old ones.
+        modelBuilder.Entity<Upload>().HasIndex(u => u.UserID);
+        modelBuilder.Entity<Upload>().HasIndex(u => u.UploadedAt);
 
         base.OnModelCreating(modelBuilder);
     }

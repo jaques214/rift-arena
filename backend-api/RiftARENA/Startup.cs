@@ -141,6 +141,7 @@ public class Startup(IConfiguration configuration)
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();
         services.AddScoped<IImageStore, ImageStore>();
+        services.AddHostedService<AbandonedUploadCleanup>();
         services.AddAuthentication(IISDefaults.AuthenticationScheme);
     }
 
