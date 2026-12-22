@@ -27,15 +27,14 @@ public class TournamentsController : ControllerBase
     /// <summary>
     /// Método que permite ao utilizador logado criar um torneio.
     /// </summary>
-    /// <param name="tournament">Dados do torneio a ser criado.</param>
+    /// <param name="request">Dados do torneio a ser criado.</param>
     /// <returns>Dados do torneio criado.</returns>
     [HttpPost("createTournament"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ProducesResponseType<Tournament>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
-    public IActionResult createTournament([FromBody] Tournament tournament) {
-        _service.CreateTournament(tournament, User.Identity.Name);
-        _context.SaveChanges();
+    public IActionResult createTournament([FromBody] CreateTournamentRequest request) {
+        var tournament = _service.CreateTournament(request, User.Identity.Name);
         return CreatedAtRoute("GetTournament", new { id = tournament.TournamentId }, tournament);
     }
 
@@ -50,7 +49,7 @@ public class TournamentsController : ControllerBase
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult startTournament(int id)
     {
-        _service.StartTournament(id);
+        _service.StartTournament(id, User.Identity.Name);
         _context.SaveChanges();
         return Ok();
     }

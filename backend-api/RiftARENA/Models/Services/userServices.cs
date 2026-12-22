@@ -367,7 +367,7 @@ public class UserServices : IUserService
                 Accepted = false
             };
 
-            if (userTemp.Requests.Contains(request))
+            if (userTemp.Requests.Any(r => r.Team?.TeamId == team.TeamId))
             {
                 throw new AppException("Can't create another equal request.");
             }

@@ -8,7 +8,7 @@ namespace RiftArena.Models.Services;
 
 public interface ITournamentService
 {
-    Tournament CreateTournament(Tournament tournament, string userID);
+    Tournament CreateTournament(CreateTournamentRequest request, string userID);
     IEnumerable<Tournament> GetAll();
     IEnumerable<Tournament> GetAllUserTournaments(string userID);
     Tournament GetById(int id);
@@ -16,7 +16,7 @@ public interface ITournamentService
     void DeleteTournament(int id, string userID);
     void PublishTournament(int id, string userID);
     void AddTeam(int id, string userNickname);
-    Tournament StartTournament(int tournamentId);
+    Tournament StartTournament(int tournamentId, string userID);
     // Tournament NextStage(List<string> nextTeams, int id);
     List<TeamTournament> GetTeamsAndStageByTournament(int id);
 }
@@ -44,100 +44,52 @@ public class TournamentService : ITournamentService
     }
 
     /// <summary>
-    /// Método que permite a criação das brackets de um torneio
+    /// Método que permite ao criador iniciar um torneio publicado com 2, 4, 8 ou 16 equipas.
     /// </summary>
-    /// <param name="tournament">Torneio a serem geradas as brackets</param>
-    /// <returns>Lista de aleatoriamente misturadas</returns>
+    /// <param name="tournamentId">ID do torneio a iniciar</param>
+    /// <param name="userID">Nickname do utilizador logado</param>
+    /// <returns>Torneio iniciado</returns>
     /// <exception cref="AppException">Exceção caso o torneio a criar falhe nas validações</exception>
-    public Tournament StartTournament(int tournamentId)
+    public Tournament StartTournament(int tournamentId, string userID)
     {
-        var tournamentTemp = GetById(tournamentId);
+        var tournamentTemp = GetById(tournamentId)
+            ?? throw new AppException("Tournament not found.");
 
-        if (tournamentTemp.NumberOfTeams == 0)
+        if (tournamentTemp.CreatorNickname != userID)
         {
-            throw new AppException("No Team has joined the Tournament");
-        }
-
-        if (tournamentTemp.NumberOfTeams > tournamentTemp.MaxTeams)
-        {
-            throw new AppException("Tournament already has max number of teams.");
-        }
-
-        if (!tournamentTemp.NumberOfTeams.Equals(2) &&
-            !tournamentTemp.NumberOfTeams.Equals(4) && 
-            !tournamentTemp.NumberOfTeams.Equals(8) && 
-            !tournamentTemp.NumberOfTeams.Equals(16))
-        {
-            tournamentTemp.State = Status.Canceled;
-            throw new AppException("Invalid number of teams, tournament canceled.");
+            throw new AppException("User logged in is not the tournament creator.");
         }
 
         if (tournamentTemp.State != Status.Published)
         {
-            throw new AppException("Tournament not published yet.");
+            throw new AppException(tournamentTemp.State == Status.NotPublished
+                ? "Tournament not published yet."
+                : "Tournament has already started or ended.");
         }
 
-        //passar isto para enum na classe Tournament
-        //string[] v4Temp = new string[] { "4", "2", "1" };
-        //string[] v8Temp = new string[] { "8", "4", "2", "1" };
-        //string[] v16Temp = new string[] { "16", "8", "4", "2", "1" };
-            
-        //Random rng = new Random();
+        // The teams that joined, not the stored counter, decide the bracket.
+        var teamCount = tournamentTemp.Stages.Count;
+
+        if (teamCount == 0)
+        {
+            throw new AppException("No Team has joined the Tournament");
+        }
+
+        if (teamCount > tournamentTemp.MaxTeams)
+        {
+            throw new AppException("Tournament has more teams than it allows.");
+        }
+
+        // Single elimination needs a full bracket. The tournament stays published, so more teams can still join.
+        if (teamCount is not (2 or 4 or 8 or 16))
+        {
+            throw new AppException($"A tournament needs 2, 4, 8 or 16 teams to start; it has {teamCount}.");
+        }
+
+        // Stage is the number of teams still in: "8", then "4", "2" and "1" (the winner).
         tournamentTemp.State = Status.Online;
-
-        // int n = tournamentTemp.Stages.Count;
-        // Console.WriteLine(n);
-        // while (n > 1)
-        // {
-        //     n--;
-        //     int k = rng.Next(n + 1);
-        //     Team value = tournamentTemp.Stages[k];
-        //     tournamentTemp.Stages[k] = tournamentTemp.Stages[n];
-        //     tournamentTemp.Stages[n] = value;
-        // }
-        var n = int.Parse(tournamentTemp.Stage);
-        //n = tournamentTemp.NumberOfTeams;
-        n = 16;
-            
-        var count = 0;
-        //int[] teamsPerStage = new []{};
-        string[] teams = { "Team 1", "Team 2", "Team 3", "Team 4", "Team 5" };
-        Dictionary<int, Team[]> stageMap = new Dictionary<int, Team[]>();
-        while (n != 1)
-        {
-            //teamsPerStage[count] = n;
-            count++;
-            n /= 2;
-                
-            var temp = new ArraySegment<Team>(tournamentTemp.Stages.ToArray());
-            temp.Slice(0, n - 1);
-            stageMap.Add(count, temp.ToArray());
-            temp = Array.Empty<Team>();
-        }
-
-        tournamentTemp.Stage = count.ToString();
-        //tournamentTemp.FinalStages = ;
-        Console.WriteLine(stageMap);
-
-        /*if (tournamentTemp.MaxTeams == 4)
-        {
-            tournamentTemp.Stage = v4Temp.First();
-        }
-        else if (tournamentTemp.MaxTeams == 8)
-        {
-            tournamentTemp.Stage = v8Temp.First();
-        }
-        else
-        {
-            tournamentTemp.Stage = v16Temp.First();
-        }*/
-        /*List<string> teams = new List<string>();
-        foreach (var stage in tournamentTemp.Stages)
-        {
-            teams.Add(stage.Name);
-        }*/
-                
-        //NextStage(teams, tournamentTemp);
+        tournamentTemp.NumberOfTeams = teamCount;
+        tournamentTemp.Stage = teamCount.ToString();
 
         _context.Tournaments.Update(tournamentTemp);
         _context.SaveChanges();
@@ -243,10 +195,7 @@ public class TournamentService : ITournamentService
 
     public List<TeamTournament> GetTeamsAndStageByTournament(int id)
     {
-        var x = _context.TeamTournaments.Where(x => x.TournamentId == id);
-        Console.WriteLine(x.ToString());
-
-        return x.ToList();
+        return _context.TeamTournaments.Where(x => x.TournamentId == id).ToList();
     }
 
     /// <summary>
@@ -320,11 +269,24 @@ public class TournamentService : ITournamentService
     /// <summary>
     /// Método que permite a criação de um torneio
     /// </summary>
-    /// <param name="tournament">Torneio a ser criado</param>
+    /// <param name="request">Dados escolhidos pelo criador do torneio</param>
+    /// <param name="userID">Nickname do utilizador logado, que fica criador do torneio</param>
     /// <returns>Torneio criado</returns>
     /// <exception cref="AppException">Exceção caso o torneio a criar falhe nas validações</exception>
-    public Tournament CreateTournament(Tournament tournament, string userID)
+    public Tournament CreateTournament(CreateTournamentRequest request, string userID)
     {
+        var tournament = new Tournament
+        {
+            Name = request.Name?.Trim(),
+            Description = request.Description,
+            MaxTeams = request.MaxTeams,
+            Rank = request.Rank,
+            Region = request.Region,
+            Date = request.Date,
+            Prize = request.Prize,
+            Poster = request.Poster,
+        };
+
         if (string.IsNullOrEmpty(tournament.Name))
             throw new AppException("Tournament name is required.");
         if (tournament.MaxTeams != 4 && tournament.MaxTeams != 8 && tournament.MaxTeams != 16)
@@ -337,9 +299,6 @@ public class TournamentService : ITournamentService
             throw new AppException("Choose a region.");
         if (tournament.Poster != null)
             tournament.Poster = _images.RequireExisting(tournament.Poster);
-
-
-        var user = _context.Users.SingleOrDefault(x => x.Nickname == userID);
 
         tournament.NumberOfTeams = 0;
         tournament.CreatorNickname = userID;
@@ -469,15 +428,18 @@ public class TournamentService : ITournamentService
     /// <param name="userID">ID do utilizador logado</param>
     public void PublishTournament(int id, string userID)
     {
-        var tournament = _context.Tournaments.Find(id);
-        if (tournament.CreatorNickname == userID)
-        {
-            tournament.State = Status.Published;
-        }
-        else
+        var tournament = _context.Tournaments.Find(id)
+            ?? throw new AppException("Tournament not found.");
+        if (tournament.CreatorNickname != userID)
         {
             throw new AppException("User logged in is not the tournament creator.");
         }
+        if (tournament.State != Status.NotPublished)
+        {
+            throw new AppException("Only an unpublished tournament can be published.");
+        }
+
+        tournament.State = Status.Published;
     }
 
     /// <summary>
@@ -486,10 +448,17 @@ public class TournamentService : ITournamentService
     /// <param name="id">ID do torneio no qual irá entrar a equipa.</param>
     public void AddTeam(int id, string userNickname)
     {
-        var tournament = GetById(id);
-        var user = _context.Users.SingleOrDefault(x => x.Nickname == userNickname);
+        var tournament = GetById(id)
+            ?? throw new AppException("Tournament not found.");
+        var user = _context.Users.SingleOrDefault(x => x.Nickname == userNickname)
+            ?? throw new AppException("User not found.");
 
-        if (tournament.NumberOfTeams == tournament.MaxTeams)
+        if (tournament.State != Status.Published)
+        {
+            throw new AppException("Teams can only join a published tournament that hasn't started.");
+        }
+
+        if (tournament.NumberOfTeams >= tournament.MaxTeams)
         {
             throw new AppException("Full tournament, try another.");
         }
@@ -503,15 +472,19 @@ public class TournamentService : ITournamentService
             var team = _context.Teams.SingleOrDefault(x => x.Tag == user.TeamTag);
             var teamLeader = _context.Users.SingleOrDefault(x => x.Nickname == team.TeamLeader);
 
-            if (team.TeamLeader != user.Nickname)
+            if (team == null || team.TeamLeader != user.Nickname)
             {
                 throw new AppException("Only teamLeader will be able to register for the tournament.");
+            }
+            else if (tournament.Stages.Any(t => t.TeamId == team.TeamId))
+            {
+                throw new AppException("Your team has already joined this tournament.");
             }
             else if (team.Rank != tournament.Rank)
             {
                 throw new AppException("The team's rank is not in agreement.");
             }
-            else if (teamLeader.LinkedAccount.Region != tournament.Region)
+            else if (teamLeader?.LinkedAccount?.Region != tournament.Region)
             {
                 throw new AppException("The team region does not belong to the tournament region.");
             }

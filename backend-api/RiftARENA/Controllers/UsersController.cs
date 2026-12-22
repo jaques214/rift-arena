@@ -165,34 +165,19 @@ public class UsersController : ControllerBase
     [HttpPost("createRequest"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(StatusCodes.Status400BadRequest)] // bare BadRequest() when not the team leader
     public IActionResult CreateRequestByUser([FromBody] User userSent)
     {
         User user = _userService.GetByUsername(User.Identity.Name);
 
-        var team = _teamService.GetByTag(user.TeamTag);
-        if (user.TeamTag == null)
+        var team = user?.TeamTag == null ? null : _teamService.GetByTag(user.TeamTag);
+        if (team == null || team.TeamLeader != user.Nickname)
         {
-            _userService.CreateRequest(userSent.Nickname, team);
-            _context.SaveChanges();
-            return Ok();
-        }
-        else
-        {
-
-            if (team.TeamLeader.Equals(user.Nickname))
-            {
-                _userService.CreateRequest(userSent.Nickname, team);
-                _context.SaveChanges();
-                return Ok();
-            }
-            else
-            {
-                return BadRequest();
-            }
-
+            return BadRequest(new ErrorResponse("Only a team leader can invite players."));
         }
 
+        _userService.CreateRequest(userSent?.Nickname, team);
+        _context.SaveChanges();
+        return Ok();
     }
 
 
@@ -335,39 +320,20 @@ public class UsersController : ControllerBase
         var user = _userService.GetByUsername(User.Identity.Name);
         var req = _context.Requests.Find(request.RequestId);
 
-        if (user.TeamTag != null)
+        // Only the invited player can accept, and only an invite from a team that still exists.
+        if (req == null || req.Team == null || !user.Requests.Contains(req))
         {
-            return BadRequest();
+            return BadRequest(new ErrorResponse("Invite not found."));
         }
-        else
-        {
-            if (user.Requests.Contains(req))
-            {
-                if (req.Team.Members.Count == req.Team.MAX_MEMBERS)
-                {
-                    return BadRequest();
-                }
-                else
-                {
-                    req.Accepted = true;
-                    user.Requests.Remove(req);
-                    user.TeamTag = req.Team.Tag;
-                    _context.Update(req);
-                    _context.Update(user);
 
-                    Team temp = _context.Teams.Find(req.Team.TeamId);
+        // Checks the player isn't in a team already, the team isn't full and the regions match.
+        _teamService.AddMember(user.Nickname, req.Team.TeamId);
 
-                    _teamService.AddMember(user.Nickname, temp.TeamId);
-                    _context.SaveChanges();
+        req.Accepted = true;
+        user.Requests.Remove(req);
+        _context.SaveChanges();
 
-                    return Ok();
-                }
-            }
-            else
-            {
-                return BadRequest();
-            }
-        }
+        return Ok();
     }
 
     //POST: api/Users/refuseRequest

@@ -11,7 +11,7 @@ namespace RiftArena.Models.Services;
 
 public interface ITeamService
 {
-    Team CreateTeam(Team team, string userID);
+    Team CreateTeam(CreateTeamRequest request, string userID);
     IEnumerable<Team> GetAll();
     Team GetByID(int id);
     Team UpdateTeam(Team team, string userID);
@@ -80,13 +80,21 @@ public class TeamServices : ITeamService
     /// <summary>
     /// Método que permite a criação de uma equipa
     /// </summary>
-    /// <param name="team">Equipa a ser criada</param>
+    /// <param name="request">Nome, tag e poster da equipa a ser criada</param>
+    /// <param name="userID">Nickname do utilizador logado, que fica team leader</param>
     /// <returns>Equipa criada</returns>
     /// <exception cref="AppException">Exceção caso a equipa a criar falhe nas validações</exception>
-    public Team CreateTeam(Team team, string userID)
+    public Team CreateTeam(CreateTeamRequest request, string userID)
     {
-        team.Members = new List<User>();
-        var leader = _context.Users.SingleOrDefault(x => x.Nickname == userID);
+        var team = new Team
+        {
+            Name = request.Name?.Trim(),
+            Tag = request.Tag,
+            Poster = request.Poster,
+            Members = new List<User>(),
+        };
+        var leader = _context.Users.SingleOrDefault(x => x.Nickname == userID)
+            ?? throw new AppException("User not found.");
 
         if (leader.TeamTag != null)
             throw new AppException("Already has a team");
@@ -109,8 +117,8 @@ public class TeamServices : ITeamService
         if (_context.Teams.Any(x => x.Tag == team.Tag))
             throw new AppException("Team tag \"" + team.Tag + "\" is already taken");
 
-        if (_context.Teams.Any(x => x.TeamLeader == team.TeamLeader))
-            throw new AppException("TeamLeader\"" + team.TeamLeader + "\"is already taken");
+        if (_context.Teams.Any(x => x.TeamLeader == leader.Nickname))
+            throw new AppException("You already lead a team.");
 
         if (team.Poster != null)
             team.Poster = _images.RequireExisting(team.Poster);
@@ -191,20 +199,33 @@ public class TeamServices : ITeamService
     /// </summary>
     public void DeleteTeam(string userID)
     {
-        var team = _context.Teams.SingleOrDefault(x => x.TeamLeader == userID);
-        if (team != null)
+        var team = _context.Teams.SingleOrDefault(x => x.TeamLeader == userID)
+            ?? throw new AppException("Only a team leader can delete their team.");
+
+        var playing = team.Tournament.FirstOrDefault(t => t.State == Status.Online);
+        if (playing != null)
+            throw new AppException($"Your team is playing in {playing.Name}; it can't be deleted until the tournament ends.");
+
+        // Free the team's place in tournaments that haven't started yet.
+        foreach (var tournament in team.Tournament.Where(t => t.State is Status.Published or Status.NotPublished).ToList())
         {
-            for (int i = 0; i < team.Members.Count; i++)
-            {
-                team.Members[i].TeamTag = null;
-                _context.Users.Update(team.Members[i]);
-            }
-
-            _context.Teams.Remove(team);
-            _context.SaveChanges();
-
-            _images.DeleteIfUnused(team.Poster);
+            tournament.Stages.Remove(team);
+            tournament.NumberOfTeams = tournament.Stages.Count;
         }
+
+        // Pending invites point at the team, and the database won't delete a team they still reference.
+        _context.Requests.RemoveRange(_context.Requests.Where(r => r.Team.TeamId == team.TeamId));
+
+        for (int i = 0; i < team.Members.Count; i++)
+        {
+            team.Members[i].TeamTag = null;
+            _context.Users.Update(team.Members[i]);
+        }
+
+        _context.Teams.Remove(team);
+        _context.SaveChanges();
+
+        _images.DeleteIfUnused(team.Poster);
     }
 
     /// <summary>
@@ -212,17 +233,22 @@ public class TeamServices : ITeamService
     /// </summary>
     /// <param name="user">User que será adicionado</param>
     /// <exception cref="AppException">Exceção caso a equipa não exista ou esteja cheia</exception>
+    // Only reached by accepting a team's invite (UsersController.AcceptRequests); there is no endpoint
+    // that adds a player to a team directly.
     public void AddMember(string nickname, int id)
     {
-        var user = _context.Users.SingleOrDefault(x => x.Nickname == nickname);
-        var TeamTemp = _context.Teams.Find(id);
+        var user = _context.Users.SingleOrDefault(x => x.Nickname == nickname)
+            ?? throw new AppException("User not found.");
+        var TeamTemp = _context.Teams.Find(id)
+            ?? throw new AppException("Team not found.");
         var teamLeader = _context.Users.SingleOrDefault(x => x.Nickname == TeamTemp.TeamLeader);
-        if (TeamTemp == null)
+
+        if (user.TeamTag != null)
         {
-            throw new AppException("Not Found");
+            throw new AppException("You are already in a team. Leave it first.");
         }
 
-        if (TeamTemp.NumberMembers == TeamTemp.MAX_MEMBERS)
+        if (TeamTemp.Members.Count >= TeamTemp.MAX_MEMBERS)
         {
             throw new AppException("Team full");
         }
@@ -232,7 +258,7 @@ public class TeamServices : ITeamService
             throw new AppException("Linked Account is required");
         }
 
-        if (user.LinkedAccount.Region != teamLeader.LinkedAccount.Region)
+        if (user.LinkedAccount.Region != teamLeader?.LinkedAccount?.Region)
         {
             throw new AppException("User region does not match team leader region");
         }
@@ -254,17 +280,22 @@ public class TeamServices : ITeamService
     /// <exception cref="AppException">Exceção caso a equipa não exista ou o user a ser removido seja o team leader</exception>
     public void RemoveMember(string nickname, string userID)
     {
-        var user = _context.Users.SingleOrDefault(x => x.Nickname == nickname);
+        var user = _context.Users.SingleOrDefault(x => x.Nickname == nickname)
+            ?? throw new AppException("User not found.");
         var TeamTemp = _context.Teams.SingleOrDefault(x => x.TeamLeader == userID);
         if (TeamTemp == null)
         {
-            throw new AppException("Not Found");
+            throw new AppException("Only a team leader can remove members.");
         }
         else
         {
             if (TeamTemp.TeamLeader.Equals(user.Nickname))
             {
                 throw new AppException("Team leader cannot be removed");
+            }
+            else if (!TeamTemp.Members.Contains(user))
+            {
+                throw new AppException($"{user.Nickname} is not a member of your team.");
             }
             else
             {
@@ -286,23 +317,27 @@ public class TeamServices : ITeamService
     /// <param name="user">Nickname do utilizador a substituir caso seja o teamLeader a sair.</param>
     public void LeaveTeam(string UserID, User user)
     {
-        var userTemp = _context.Users.SingleOrDefault(x => x.Nickname == UserID);
-        var TeamTemp = GetByTag(userTemp.TeamTag);
+        var userTemp = _context.Users.SingleOrDefault(x => x.Nickname == UserID)
+            ?? throw new AppException("User not found.");
+        var TeamTemp = (userTemp.TeamTag == null ? null : GetByTag(userTemp.TeamTag))
+            ?? throw new AppException("You are not in a team.");
 
 
         if (TeamTemp.TeamLeader == userTemp.Nickname)
         {
-            var userSubstitute = _context.Users.SingleOrDefault(x => x.Nickname == user.Nickname);
-            if (user.Nickname == null)
+            var substituteNickname = user?.Nickname;
+            if (substituteNickname == null || substituteNickname == userTemp.Nickname)
             {
-                throw new AppException("Team leader cannot be removed without substitute.");
+                throw new AppException("Team leader cannot leave without naming another member as the new leader.");
             }
-            else if (TeamTemp.Members.Contains(userSubstitute))
+
+            var userSubstitute = _context.Users.SingleOrDefault(x => x.Nickname == substituteNickname);
+            if (userSubstitute != null && TeamTemp.Members.Contains(userSubstitute))
             {
                 userTemp.TeamTag = null;
                 TeamTemp.Members.Remove(userTemp);
                 TeamTemp.NumberMembers--;
-                TeamTemp.TeamLeader = user.Nickname;
+                TeamTemp.TeamLeader = userSubstitute.Nickname;
             }
             else
             {

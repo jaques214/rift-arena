@@ -29,16 +29,15 @@ public class TeamsController : Controller
     /// <summary>
     /// Método que permite a criação de uma equipa.
     /// </summary>
-    /// <param name="team">Equipa a ser criada</param>
+    /// <param name="request">Nome, tag e poster da equipa a ser criada</param>
     /// <returns>Equipa criada</returns>
     [HttpPost("createTeam"),Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
     [ProducesResponseType<Team>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
-    public IActionResult CreateTeam([FromBody] Team team)
+    public IActionResult CreateTeam([FromBody] CreateTeamRequest request)
     {
-        //mando o id do utilizador logado para o servidor.
-        _service.CreateTeam(team, User.Identity.Name);
-        _context.SaveChanges();
+        var team = _service.CreateTeam(request, User.Identity.Name);
         return CreatedAtRoute("GetTeam", new { id = team.TeamId }, team);
     }
     /// <summary>
@@ -128,8 +127,8 @@ public class TeamsController : Controller
     /// </summary>
     /// <returns>Ok</returns>
     [HttpDelete,Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    //[HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult DeleteTeam()
     {
         _service.DeleteTeam(User.Identity.Name);
@@ -156,23 +155,8 @@ public class TeamsController : Controller
 
     }
 
-    //POST: api/Teams/addMember/{id}
-    /// <summary>
-    /// Método que permite a adição de um membro a uma equipa, chamando o método AddMember implementado no teamService
-    /// </summary>
-    /// <param name="user">User que será adicionado</param>
-    /// <returns>Ok</returns>
-    [HttpPost("addMember/{id:int}"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType(StatusCodes.Status200OK)]
-    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
-    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
-    public ActionResult AddMember([FromBody] User user,int id)
-    {
-        _service.AddMember(user.Nickname,id);
-        _context.SaveChanges();
-
-        return Ok();
-    }
+    // Players join a team only by accepting its leader's invite (api/Users/createRequest, then
+    // api/Users/acceptRequest). There is deliberately no endpoint that adds a player directly.
 
     // POST: api/Teams/removeMember
     /// <summary>
