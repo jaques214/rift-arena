@@ -1,5 +1,5 @@
 import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
-import { Component, inject, type OnInit, PLATFORM_ID } from '@angular/core';
+import { Component, computed, inject, type OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -30,39 +30,33 @@ export class NavBarComponent implements OnInit {
   private isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   response!: { dbPath: '' };
-  user: User | null = null;
+  user = signal<User | null>(null);
   profile?: string;
-  numberOfRequests: number = 0;
-  hasTeam: boolean = false;
-  hasLinkedAccount: boolean = false;
+  numberOfRequests = signal(0);
+  hasTeam = computed(() => this.user()?.teamTag != null);
+  hasLinkedAccount = computed(() => this.user()?.linkedAccount != null);
   isShow: boolean = true;
 
   ngOnInit(): void {
     const nickname = this.authService.getCurrentUserNickname();
     this.authService.setCurrentUser(nickname);
     if (nickname) {
-      this.user = { nickname, teamTag: null };
+      this.user.set({ nickname, teamTag: null });
     }
 
     if (this.isBrowser && localStorage.getItem('currentUser') !== null) {
       this.userService.getUser().subscribe({
         next: (user) => {
-          this.user = user;
-          if (this.user.teamTag !== null) {
-            this.hasTeam = true;
-          }
-          if (this.user.linkedAccount !== null) {
-            this.hasLinkedAccount = true;
-          }
+          this.user.set(user);
           this.userService.getRequests().subscribe((requests: Request[]) => {
-            this.numberOfRequests = requests.length;
+            this.numberOfRequests.set(requests.length);
           });
         },
         error: () => {
           if (this.isBrowser) {
             localStorage.removeItem('currentUser');
           }
-          this.user = null;
+          this.user.set(null);
           this.authService.setCurrentUser(null);
         },
       });
@@ -74,10 +68,8 @@ export class NavBarComponent implements OnInit {
   };
 
   toogleProfileIcon() {
-    if (!this.user) return 'assets/images/profile-icon.png';
-    return this.user.poster
-      ? this.createImgPath(this.user.poster)
-      : 'assets/images/profile-icon.png';
+    const poster = this.user()?.poster;
+    return poster ? this.createImgPath(poster) : 'assets/images/profile-icon.png';
   }
 
   openMenu() {

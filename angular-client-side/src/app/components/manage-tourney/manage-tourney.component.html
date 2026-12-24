@@ -2,13 +2,14 @@
 <h1 class="mat-h3" style="text-align: center">Tournament Name</h1>
 <div class="container">
 <mat-stepper #stepper>
-  @for (team of teams; track team.teamId; let idx = $index) {
+  @for (team of teams(); track team.teamId; let idx = $index) {
     <mat-step [stepControl]="firstFormGroup" errorMessage="Name is required.">
       <form [formGroup]="firstFormGroup">
         <ng-template matStepLabel>Stage {{ idx + 1 }}</ng-template>
         @for (radio of radioGroup; track i; let i = $index) {
           <mat-radio-group
           [(ngModel)]="radioGroup[i].v"
+          [ngModelOptions]="{ standalone: true }"
           aria-labelledby="example-radio-group-label"
           class="example-radio-group bd-highlight"
         >

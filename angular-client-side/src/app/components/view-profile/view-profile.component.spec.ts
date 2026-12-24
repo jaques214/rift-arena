@@ -3,7 +3,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { User } from '@models/user';
 import { UserRestService } from '@services/user-rest/user-rest.service';
-import { Subject } from 'rxjs';
+import { of, Subject } from 'rxjs';
 
 import { ViewProfileComponent } from './view-profile.component';
 
@@ -19,7 +19,11 @@ describe('ViewProfileComponent', () => {
       providers: [
         provideHttpClient(),
         provideRouter([]),
-        { provide: UserRestService, useValue: { getUser: () => userSubject.asObservable() } },
+        {
+          provide: UserRestService,
+          // getRequests: the nav bar calls it when a login token is in localStorage.
+          useValue: { getUser: () => userSubject.asObservable(), getRequests: () => of([]) },
+        },
       ],
     }).compileComponents();
   });

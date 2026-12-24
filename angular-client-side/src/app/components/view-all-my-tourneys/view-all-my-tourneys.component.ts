@@ -1,4 +1,4 @@
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import type { Tournament } from '@models/tournament';
 import { TourneyRestService } from '@services/tourney-rest/tourney-rest.service';
 import { NavBarComponent } from '../nav-bar/nav-bar.component';
@@ -12,11 +12,11 @@ import { NavBarComponent } from '../nav-bar/nav-bar.component';
 export class ViewAllMyTourneysComponent implements OnInit {
   private tourneyService = inject(TourneyRestService);
 
-  userTourneys: Tournament[] = [];
+  userTourneys = signal<Tournament[]>([]);
 
   ngOnInit(): void {
     this.tourneyService.getUserTourneys().subscribe({
-      next: (data: Tournament[]) => (this.userTourneys = data),
+      next: (data: Tournament[]) => this.userTourneys.set(data),
       error: (err) => console.log(err),
     });
   }

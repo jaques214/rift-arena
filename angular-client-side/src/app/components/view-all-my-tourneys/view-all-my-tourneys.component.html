@@ -1,9 +1,9 @@
 <app-nav-bar></app-nav-bar>
 <div>
-  <h1 style="text-align: center">My Tourneys ({{ userTourneys.length }})</h1>
+  <h1 style="text-align: center">My Tourneys ({{ userTourneys().length }})</h1>
   <div class="d-flex justify-content-center">
     <div class="container d-flex justify-content-center gap-3" style="text-align: center">
-      @for (tourney of userTourneys; track tourney.tournamentId; let idx = $index) {
+      @for (tourney of userTourneys(); track tourney.tournamentId; let idx = $index) {
         <div class="card" style="width: 18rem">
           <div class="card-body">
             <p class="card-text">

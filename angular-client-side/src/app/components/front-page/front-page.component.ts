@@ -1,5 +1,5 @@
 import { AsyncPipe, SlicePipe } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, computed, inject, type OnInit, signal } from '@angular/core';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouterLink } from '@angular/router';
 import { NavBarComponent } from '@components/nav-bar/nav-bar.component';
@@ -20,11 +20,11 @@ export class FrontPageComponent implements OnInit {
   private teamService = inject(TeamRestService);
   private tourneyService = inject(TourneyRestService);
 
-  firstTeam!: Team;
-  teams!: Team[];
-  firstTourney!: Tournament;
-  tourneys!: Tournament[];
-  noInfo: boolean = true;
+  firstTeam = signal<Team | undefined>(undefined);
+  teams = signal<Team[] | undefined>(undefined);
+  firstTourney = signal<Tournament | undefined>(undefined);
+  tourneys = signal<Tournament[] | undefined>(undefined);
+  noInfo = computed(() => !this.firstTeam() && !this.firstTourney());
   loader: LoadingCircleService = new LoadingCircleService();
   loading: Observable<boolean> = this.loader.loading$;
 
@@ -33,19 +33,15 @@ export class FrontPageComponent implements OnInit {
 
     this.teamService.getTeams().subscribe({
       next: (data) => {
-        this.teams = data;
-        this.firstTeam = this.teams.splice(0, 1)[0];
+        this.firstTeam.set(data[0]);
+        this.teams.set(data.slice(1));
       },
       error: () => console.log('Error fetching teams'),
     });
 
     this.tourneyService.getTourneys().subscribe((data) => {
-      this.tourneys = data;
-      this.firstTourney = this.tourneys.splice(0, 1)[0];
-
-      if (this.firstTeam !== undefined || this.firstTourney !== undefined) {
-        this.noInfo = false;
-      }
+      this.firstTourney.set(data[0]);
+      this.tourneys.set(data.slice(1));
     });
   }
 

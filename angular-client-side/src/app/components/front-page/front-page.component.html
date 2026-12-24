@@ -1,8 +1,8 @@
 <app-nav-bar></app-nav-bar>
-@if (noInfo) {
+@if (noInfo()) {
   <h1 style="text-align: center">Sem informação no momento.</h1>
 }
-@if (firstTeam == undefined || teams == undefined && firstTourney == undefined || tourneys == undefined) {
+@if (firstTeam() == undefined || teams() == undefined && firstTourney() == undefined || tourneys() == undefined) {
   <div>
     @if (loading | async) {
       <mat-progress-spinner
@@ -22,7 +22,7 @@
   </div>
 } @else {
   <div class="container-fluid d-flex justify-content-center gap-3 row main-container">
-    @if (firstTeam != undefined) {
+    @if (firstTeam(); as firstTeam) {
       <div>
         <p class="fs-4 text-center mt-5">Top Teams</p>
         <div class="row d-flex justify-content-center">
@@ -59,7 +59,7 @@
                 <a href="{{ '/view-team/' + firstTeam.tag }}" class="card-link">View More</a>
               </div>
             </div>
-            @for (team of teams | slice: 0 : 2; track team.tag; let idx = $index) {
+            @for (team of teams() | slice: 0 : 2; track team.tag; let idx = $index) {
               <div class="card" style="width: 18rem">
                 <div class="card-body">
                   <p class="card-text">
@@ -106,7 +106,7 @@
         </div>
       </div>
     }
-    @if (firstTourney != undefined) {
+    @if (firstTourney(); as firstTourney) {
       <div>
         <p class="fs-4 text-center mt-5">Top Tournaments</p>
 
@@ -141,7 +141,7 @@
                 >
               </div>
             </div>
-            @for (tourney of tourneys | slice: 0 : 2; track tourney.tournamentId; let idx = $index) {
+            @for (tourney of tourneys() | slice: 0 : 2; track tourney.tournamentId; let idx = $index) {
               <div class="card" style="width: 18rem">
                 @if (tourney.state == 'CLOSED' || tourney.state == 'ONLINE') {
                   <div>
