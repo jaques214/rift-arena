@@ -31,6 +31,7 @@ services:
       Kestrel__Endpoints__Https__Certificate__Password: ${CERTIFICATE_PASSWORD}
       ConnectionStrings__RiftArena: "Server=db;Database=RiftArena;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
       Riot__ApiKey: ${RIOT_API_KEY}
+      Riot__UseFake: ${RIOT_USE_FAKE:-false}
       # JWT signing key; the image no longer carries appsettings.json.
       AppSettings__Token: ${APPSETTINGS_TOKEN:?Set APPSETTINGS_TOKEN in .env}
     ports:

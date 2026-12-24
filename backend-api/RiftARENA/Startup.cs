@@ -25,7 +25,7 @@ using Camille.RiotGames;
 
 namespace RiftArena;
 
-public class Startup(IConfiguration configuration)
+public class Startup(IConfiguration configuration, IWebHostEnvironment environment)
 {
     private IConfiguration Configuration { get; } = configuration;
 
@@ -136,7 +136,16 @@ public class Startup(IConfiguration configuration)
                 sp.GetRequiredService<ILogger<Startup>>().LogWarning("Riot:ApiKey is not set; Riot account features will fail.");
             return RiotGamesApi.NewInstance(apiKey ?? string.Empty);
         });
-        services.AddScoped<IRiotAccountService, RiotAccountService>();
+        if (Configuration.GetValue<bool>("Riot:UseFake"))
+        {
+            if (!environment.IsDevelopment())
+                throw new InvalidOperationException("Riot:UseFake is only allowed in the Development environment.");
+            services.AddScoped<IRiotAccountService, FakeRiotAccountService>();
+        }
+        else
+        {
+            services.AddScoped<IRiotAccountService, RiotAccountService>();
+        }
         services.AddScoped<IUserService, UserServices>();
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();
@@ -152,6 +161,10 @@ public class Startup(IConfiguration configuration)
         {
             app.UseDeveloperExceptionPage();
         }
+
+        if (Configuration.GetValue<bool>("Riot:UseFake"))
+            app.ApplicationServices.GetRequiredService<ILogger<Startup>>()
+                .LogWarning("Riot:UseFake is on: Riot accounts are made up and verification always passes.");
 
         app.UseSwagger();
         app.UseSwaggerUI(c =>

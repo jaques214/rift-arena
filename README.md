@@ -36,6 +36,17 @@ cd backend-api
 dotnet run --project RiftARENA
 ```
 
+To try teams and tournaments without a Riot API key or a League account, use the fake Riot service
+(Development only):
+
+```sh
+Riot__UseFake=true dotnet run --project RiftARENA
+```
+
+With docker compose, set `RIOT_USE_FAKE=true` in `backend-api/.env` instead. Any Riot ID can then be
+linked, and Verify always succeeds. The tag sets the rank: `Ana#GOLD` is Gold, `Ana#DIAMO` is Diamond,
+and tags that don't match a tier are unranked.
+
 ## Run client side
 
 ```sh
