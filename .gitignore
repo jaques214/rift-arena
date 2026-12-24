@@ -451,3 +451,6 @@ backend-api/RiftARENA/obj/**
 .vscode/
 
 .github/**
+
+# Database backups (scripts/backup-db.sh): emails and password hashes
+backend-api/backups/
