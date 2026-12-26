@@ -1,6 +1,6 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { NgClass } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -50,22 +50,24 @@ export class JoinTournamentComponent implements OnInit {
   private userRestService = inject(UserRestService);
   public formBuilder = inject(FormBuilder);
 
-  tourney!: Tournament;
+  tourney = signal<Tournament | undefined>(undefined);
   teams: Team[] = [];
   selectedTeam?: Team;
   userNickname!: string;
   user!: User;
-  form: FormGroup = new FormGroup({
-    tourneys: new FormControl(''),
-  });
+  form = signal<FormGroup>(
+    new FormGroup({
+      tourneys: new FormControl(''),
+    }),
+  );
   isShow = true;
   tournaments: Tournament[] = [];
   tourneysList: string[] = [];
   idList: number[] = [];
   ELEMENT_DATA: PeriodicElement[] = [];
-  dataSource!: MatTableDataSource<PeriodicElement>;
+  dataSource = signal(new MatTableDataSource<PeriodicElement>());
   displayedColumns: string[] = ['select', 'name'];
-  errorMessage = '';
+  errorMessage = signal('');
   selection = new SelectionModel<PeriodicElement>(true, []);
 
   ngOnInit(): void {
@@ -76,20 +78,22 @@ export class JoinTournamentComponent implements OnInit {
     this.getTeams().subscribe((data) => {
       this.teams = data;
       this.populateTable();
-      this.dataSource = new MatTableDataSource<PeriodicElement>(this.ELEMENT_DATA);
+      this.dataSource.set(new MatTableDataSource<PeriodicElement>(this.ELEMENT_DATA));
     });
 
     this.getTournaments().subscribe((data) => {
       this.tournaments = data;
       this.populateTourneys();
 
-      this.form = this.formBuilder.group(
-        {
-          tourneys: ['', Validators.required],
-        },
-        {
-          validators: [matchUser('tourneys', this.tourneysList)],
-        },
+      this.form.set(
+        this.formBuilder.group(
+          {
+            tourneys: ['', Validators.required],
+          },
+          {
+            validators: [matchUser('tourneys', this.tourneysList)],
+          },
+        ),
       );
     });
   }
@@ -106,7 +110,7 @@ export class JoinTournamentComponent implements OnInit {
   /** Whether the number of selected elements matches the total number of rows. */
   isAllSelected() {
     const numSelected = this.selection.selected.length;
-    const numRows = this.dataSource?.data.length;
+    const numRows = this.dataSource().data.length;
     return numSelected === numRows;
   }
 
@@ -117,7 +121,7 @@ export class JoinTournamentComponent implements OnInit {
       return;
     }
 
-    this.selection.select(...this.dataSource.data);
+    this.selection.select(...this.dataSource().data);
   }
 
   /** The label for the checkbox on the passed row */
@@ -144,17 +148,17 @@ export class JoinTournamentComponent implements OnInit {
     const id = this.idList[index];
 
     this.getTournament(id).subscribe((tourney) => {
-      this.tourney = tourney;
+      this.tourney.set(tourney);
     });
   }
 
   getErrorMessage() {
-    if (this.form.get('tourneys')?.hasError('required')) {
+    if (this.form().get('tourneys')?.hasError('required')) {
       return 'You must enter a value';
     }
 
-    return this.form.get('tourneys')?.hasError('tourneys') ||
-      this.form.get('tourneys')?.errors?.['matching']
+    return this.form().get('tourneys')?.hasError('tourneys') ||
+      this.form().get('tourneys')?.errors?.['matching']
       ? "This tournament doesn't exist."
       : '';
   }
@@ -184,8 +188,8 @@ export class JoinTournamentComponent implements OnInit {
         });
       },
       error: () => {
-        if (this.tourney.rank !== this.selectedTeam?.rank) {
-          this.errorMessage = 'The tournament rank must correspond to team rank.';
+        if (this.tourney()?.rank !== this.selectedTeam?.rank) {
+          this.errorMessage.set('The tournament rank must correspond to team rank.');
         }
       },
     });

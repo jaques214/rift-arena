@@ -1,6 +1,6 @@
 import { SelectionModel } from '@angular/cdk/collections';
 import { NgClass } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -48,8 +48,8 @@ export class RequestsComponent implements OnInit {
 
   selectedValue = '';
   requestID = 0;
-  requests: Request[] = [];
-  ELEMENT_DATA: PeriodicElement[] = [];
+  requests = signal<Request[]>([]);
+  ELEMENT_DATA = signal<PeriodicElement[]>([]);
 
   columns = [
     /*{
@@ -91,7 +91,7 @@ export class RequestsComponent implements OnInit {
       header: 'Current Total of Members',
     },
   ];
-  dataSource = new MatTableDataSource<PeriodicElement>();
+  dataSource = signal(new MatTableDataSource<PeriodicElement>());
   displayedPartialColumns = this.columns.map((c) => c.columnDef);
   displayedColumns = ['select', ...this.displayedPartialColumns];
   displayedMobileColumns = this.columnsMobile.map((c) => c.columnDef);
@@ -100,28 +100,28 @@ export class RequestsComponent implements OnInit {
 
   ngOnInit(): void {
     this.getRequests().subscribe((data) => {
-      this.requests = data;
+      this.requests.set(data);
       this.populateTable();
-      this.dataSource = new MatTableDataSource<PeriodicElement>(this.ELEMENT_DATA);
+      this.dataSource.set(new MatTableDataSource<PeriodicElement>(this.ELEMENT_DATA()));
     });
   }
 
   populateTable() {
-    for (const request of this.requests) {
-      this.ELEMENT_DATA.push({
+    this.ELEMENT_DATA.set(
+      this.requests().map((request) => ({
         requestId: request.requestId,
         tag: request.team ? request.team.tag : '',
         teamLeader: request.team ? (request.team.teamLeader?.nickname ?? '') : '',
         teamName: request.team ? request.team.name : '',
         members: request.team ? request.team.numberMembers : 0,
-      });
-    }
+      })),
+    );
   }
 
   /** Whether the number of selected elements matches the total number of rows. */
   isAllSelected() {
     const numSelected = this.selection.selected.length;
-    const numRows = this.dataSource?.data.length;
+    const numRows = this.dataSource().data.length;
     return numSelected === numRows;
   }
 
@@ -132,7 +132,7 @@ export class RequestsComponent implements OnInit {
       return;
     }
 
-    this.selection.select(...this.dataSource.data);
+    this.selection.select(...this.dataSource().data);
   }
 
   /** The label for the checkbox on the passed row */
@@ -145,7 +145,7 @@ export class RequestsComponent implements OnInit {
 
   applyFilter(event: Event) {
     const filterValue = (event.target as HTMLInputElement).value;
-    this.dataSource.filter = filterValue.trim().toLowerCase();
+    this.dataSource().filter = filterValue.trim().toLowerCase();
   }
 
   getRequests() {
@@ -153,7 +153,7 @@ export class RequestsComponent implements OnInit {
   }
 
   getRequestSize(): number {
-    return this.requests.length;
+    return this.requests().length;
   }
 
   getRequestID(): number {

@@ -3,14 +3,14 @@
   <a href="/view-my-tourneys">Created Tournaments</a>
 </header>
 <section>
-  @if (tournaments == undefined) {
+  @if (tournaments() == undefined) {
     <div class="message">
       <h3>There are no available Tournaments</h3>
     </div>
   } @else {
     <div id="box">
       <div class="tournament-container">
-        @for (tourney of tournaments; track tourney.tournamentId) {
+        @for (tourney of tournaments(); track tourney.tournamentId) {
           <div class="content">
             <img ngSrc="{{ createImgPath(tourney.poster!) }}" class="poster" alt="poster" fill />
           </div>

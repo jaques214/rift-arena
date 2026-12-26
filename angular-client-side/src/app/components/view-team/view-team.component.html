@@ -1,8 +1,8 @@
 <app-nav-bar></app-nav-bar>
-@if (team !== undefined) {
+@if (team(); as team) {
   <header class="parallax-team">
-    @if (team.poster !== undefined) {
-      <img ngSrc="{{ createImgPath(team.poster!) }}" alt="poster" class="bg-image" fill />
+    @if (team.poster) {
+      <img ngSrc="{{ createImgPath(team.poster) }}" alt="poster" class="bg-image" fill />
     }
     <section class="{{ getClass() }}">
       <div class="head">
@@ -90,7 +90,6 @@
           [title]="changeTitle()"
           [teamObj]="team"
           (onUploadFinished)="uploadFinished($event)"
-          (teamUpdated)="team = $event"
         ></app-upload>
         <div>
           <p>{{ getFileName() }}</p>
@@ -144,7 +143,7 @@
           Add new member
         </button>
         <div [hidden]="isShow">
-          <form [formGroup]="form">
+          <form [formGroup]="form()">
             <mat-form-field appearance="fill" ngClass="form-field">
               <mat-label>Users</mat-label>
               <input
@@ -156,7 +155,7 @@
                 required
               />
               <mat-icon aria-hidden="false" aria-label="account circle" matSuffix>account_circle</mat-icon>
-              @if (form.get('users')?.invalid) {
+              @if (form().get('users')?.invalid) {
                 <mat-error>{{ getErrorMessage() }}</mat-error>
               }
               <!-- <mat-select [(ngModel)]="selectedValue" name="users" required>
@@ -173,8 +172,8 @@
                 mat-flat-button
                 class="btn-blue"
                 type="submit"
-                [disabled]="form.invalid"
-                (click)="addRequest(form.get('users')?.value)"
+                [disabled]="form().invalid"
+                (click)="addRequest(form().get('users')?.value)"
               >
                 Send Request
               </button>

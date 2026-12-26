@@ -32,13 +32,13 @@ public class TeamsController : Controller
     /// <param name="request">Nome, tag e poster da equipa a ser criada</param>
     /// <returns>Equipa criada</returns>
     [HttpPost("createTeam"),Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<Team>(StatusCodes.Status201Created)]
+    [ProducesResponseType<TeamResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult CreateTeam([FromBody] CreateTeamRequest request)
     {
         var team = _service.CreateTeam(request, User.Identity.Name);
-        return CreatedAtRoute("GetTeam", new { id = team.TeamId }, team);
+        return CreatedAtRoute("GetTeam", new { id = team.TeamId }, TeamResponse.From(team));
     }
     /// <summary>
     /// Método que retorna um winRate da equipa
@@ -62,16 +62,14 @@ public class TeamsController : Controller
     /// <returns>Equipa com ID fornecido</returns>
     //GET: api/Teams/{id: int}
     [HttpGet("{id:int}", Name = "GetTeam")]
-    [ProducesResponseType<Team>(StatusCodes.Status200OK)]
+    [ProducesResponseType<TeamResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<Team> GetByID(int id)
+    public ActionResult<TeamResponse> GetByID(int id)
     {
-
         var teamCon = _service.GetByID(id);
         if (teamCon == null)
             return NotFound();
-        else
-            return Ok(teamCon);
+        return TeamResponse.From(teamCon);
 
     }
 
@@ -82,15 +80,14 @@ public class TeamsController : Controller
     /// <returns>Equipa com Tag fornecida</returns>
     //GET: api/Teams/{Tag}
     [HttpGet("{Tag}", Name = "GetTeamByTag")]
-    [ProducesResponseType<Team>(StatusCodes.Status200OK)]
+    [ProducesResponseType<TeamResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<Team> GetByTag (string Tag)
+    public ActionResult<TeamResponse> GetByTag(string Tag)
     {
         var teamCon = _service.GetByTag(Tag);
         if (teamCon == null)
             return NotFound();
-        else
-            return Ok(teamCon);
+        return TeamResponse.From(teamCon);
     }
 
     /// <summary>
@@ -99,26 +96,10 @@ public class TeamsController : Controller
     /// <returns>Todas as equipas existentes</returns>
     //GET: api/Teams 
     [HttpGet]
-    [ProducesResponseType<IEnumerable<Team>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public ActionResult<Team> GetAll()
+    [ProducesResponseType<IEnumerable<TeamResponse>>(StatusCodes.Status200OK)]
+    public ActionResult<IEnumerable<TeamResponse>> GetAll()
     {
-        var teamsCon = _service.GetAll();
-        var teamsRestricted = new List<Object>();
-        for(int i = 0; i < teamsCon.Count(); i++)
-        {
-            Team team = teamsCon.ElementAt(i);
-            /*JsonObject obj =
-            {
-                "Id": team.TeamId,
-                "tag": team.Tag
-            }*/
-            //teamsRestricted.Add();
-        }
-        if (teamsCon == null)
-            return NoContent();
-        else
-            return Ok(teamsCon);
+        return Ok(_service.GetAll().Select(TeamResponse.From).ToList());
     }
 
     //DELETE: api/Teams

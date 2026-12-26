@@ -1,6 +1,22 @@
 **/.classpath
 **/.dockerignore
 **/.env
+**/.env.*
+# Secrets: appsettings.json holds the JWT key, connection string and certificate password, and
+# certificates/ the HTTPS key. They reach the container as environment variables and a mount.
+**/appsettings.json
+**/appsettings.*.local.json
+**/secrets.json
+**/certificates
+**/*.pfx
+**/*.p12
+**/*.key
+**/*.pem
+**/*.crt
+# Uploaded posters live in a volume, not the image.
+**/Resources/Images
+# Database backups hold emails and password hashes.
+**/backups
 **/.git
 **/.gitignore
 **/.project

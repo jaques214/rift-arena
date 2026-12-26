@@ -102,6 +102,10 @@ public class TeamServices : ITeamService
         if (leader.LinkedAccount == null)
             throw new AppException("Linked Account is required");
 
+        // The team's rank and region come from this account, so it must be the player's own.
+        if (!leader.LinkedAccount.Validated)
+            throw new AppException("Verify your Riot account before creating a team.");
+
         if (string.IsNullOrWhiteSpace(team.Name))
             throw new AppException("Team name is required");
 
@@ -179,10 +183,11 @@ public class TeamServices : ITeamService
             teamSer.Poster = _images.RequireExisting(team.Poster);
         }
 
-        for (int i = 0; i < teamSer.Members.Count; i++)
+        // Members find their team by its tag. Use the team's tag after the edit: the request's is null
+        // when the tag isn't being changed, which used to detach every member from the team.
+        foreach (var member in teamSer.Members)
         {
-            teamSer.Members[i].TeamTag = team.Tag;
-            _context.Users.Update(teamSer.Members[i]);
+            member.TeamTag = teamSer.Tag;
         }
 
         _context.Teams.Update(teamSer);
@@ -256,6 +261,11 @@ public class TeamServices : ITeamService
         if (user.LinkedAccount == null)
         {
             throw new AppException("Linked Account is required");
+        }
+
+        if (!user.LinkedAccount.Validated)
+        {
+            throw new AppException("Verify your Riot account before joining a team.");
         }
 
         if (user.LinkedAccount.Region != teamLeader?.LinkedAccount?.Region)

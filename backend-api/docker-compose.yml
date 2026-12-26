@@ -8,6 +8,8 @@ services:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD}
       MSSQL_PID: "Developer"
+    volumes:
+      - db-data:/var/opt/mssql
     healthcheck:
       test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\" || /opt/mssql-tools/bin/sqlcmd -C -S localhost -U sa -P \"$${MSSQL_SA_PASSWORD}\" -Q \"SELECT 1\""]
       interval: 10s
@@ -31,8 +33,16 @@ services:
       Kestrel__Endpoints__Https__Certificate__Password: ${CERTIFICATE_PASSWORD}
       ConnectionStrings__RiftArena: "Server=db;Database=RiftArena;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;"
       Riot__ApiKey: ${RIOT_API_KEY}
+      Riot__UseFake: ${RIOT_USE_FAKE:-false}
+      # JWT signing key; the image no longer carries appsettings.json.
+      AppSettings__Token: ${APPSETTINGS_TOKEN:?Set APPSETTINGS_TOKEN in .env}
     ports:
       - "5001:5001"
     volumes:
       - ./RiftARENA/certificates:/app/certificates:ro
+      - posters:/app/Resources/Images
     restart: unless-stopped
+
+volumes:
+  posters:
+  db-data:

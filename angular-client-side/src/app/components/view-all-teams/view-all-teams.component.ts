@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import type { Team } from '@models/team';
@@ -20,9 +20,9 @@ export class ViewAllTeamsComponent implements OnInit {
   private userService = inject(UserRestService);
   private teamService = inject(TeamRestService);
 
-  team!: Team;
+  team = signal<Team | undefined>(undefined);
   //searchText!: string;
-  teams: Team[] = [];
+  teams = signal<Team[]>([]);
 
   ngOnInit(): void {
     this.userService.getUser().subscribe((user) => {
@@ -31,11 +31,11 @@ export class ViewAllTeamsComponent implements OnInit {
       if (nickname === null) return; // user is not in a team, so we don't need to do anything
 
       this.getTeams().subscribe((data: Team[]) => {
-        this.teams = data;
+        this.teams.set(data);
 
         this.getTeam(nickname).subscribe((team) => {
-          this.team = team;
-          this.teams = this.removeItemOnce(this.team);
+          this.team.set(team);
+          this.removeItemOnce(team);
         });
       });
     });
@@ -47,9 +47,9 @@ export class ViewAllTeamsComponent implements OnInit {
   }
 
   calculateStages(): number {
-    //return this.recursiveDivideBy2(this.teams.length);
+    //return this.recursiveDivideBy2(this.teams().length);
     let count = 0;
-    let n = this.teams.length;
+    let n = this.teams().length;
     while (n !== 1) {
       n = n / 2;
       count++;
@@ -63,7 +63,7 @@ export class ViewAllTeamsComponent implements OnInit {
   }
 
   getClass() {
-    return this.team?.poster === undefined ? 'none' : 'caption';
+    return this.team()?.poster === undefined ? 'none' : 'caption';
   }
 
   public createImgPath = (serverPath: string) => {
@@ -73,11 +73,7 @@ export class ViewAllTeamsComponent implements OnInit {
   };
 
   removeItemOnce(team: Team) {
-    const index = this.teams.indexOf(team);
-    if (index > -1) {
-      this.teams.splice(index, 1);
-    }
-    return this.teams;
+    this.teams.update((teams) => teams.filter((t) => t !== team));
   }
 
   getTeams(): Observable<Team[]> {
@@ -85,7 +81,7 @@ export class ViewAllTeamsComponent implements OnInit {
   }
 
   getTeamSize() {
-    return this.teams.length;
+    return this.teams().length;
   }
 
   getRank(key: string) {

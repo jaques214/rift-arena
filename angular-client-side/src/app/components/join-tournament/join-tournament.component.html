@@ -2,7 +2,7 @@
 <section [hidden]="!isShow">
   <h1>Pick the Tournament first</h1>
   <div>
-    <form [formGroup]="form">
+    <form [formGroup]="form()">
       <mat-form-field appearance="fill" ngClass="form-field">
         <mat-label>Tournaments</mat-label>
         <input
@@ -14,7 +14,7 @@
           required
         />
         <!-- <mat-icon aria-hidden="false" aria-label="" matSuffix>account_circle</mat-icon> -->
-         @if (form.get('tourneys')?.invalid) {
+         @if (form().get('tourneys')?.invalid) {
           <mat-error>{{ getErrorMessage() }}</mat-error>
         }
       </mat-form-field>
@@ -24,8 +24,8 @@
           mat-flat-button
           class="btn-blue"
           type="submit"
-          [disabled]="form.invalid"
-          (click)="selectTourney(form.get('tourneys')?.value)"
+          [disabled]="form().invalid"
+          (click)="selectTourney(form().get('tourneys')?.value)"
         >
           Submit
         </button>
@@ -35,7 +35,7 @@
 </section>
 
 <section [hidden]="isShow">
-  @if (tourney != undefined) {
+  @if (tourney(); as tourney) {
     <header>
       <h1>{{ "Join " + tourney.name }}</h1>
       <h4>Team Rank Required: {{ tourney.rank }}</h4>
@@ -45,7 +45,7 @@
     </header>
 
     <section>
-      <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
+      <table mat-table [dataSource]="dataSource()" class="mat-elevation-z8">
         <!-- Checkbox Column -->
         <ng-container matColumnDef="select">
           <th mat-header-cell *matHeaderCellDef>
@@ -99,7 +99,7 @@
       >
         Join
       </button>
-      <p>{{errorMessage}}</p>
+      <p>{{errorMessage()}}</p>
     </section>
   }
 </section>

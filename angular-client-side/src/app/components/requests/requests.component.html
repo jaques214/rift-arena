@@ -13,7 +13,7 @@
       />
     </mat-form-field>
 
-    <table mat-table [dataSource]="dataSource" class="mat-elevation-z8">
+    <table mat-table [dataSource]="dataSource()" class="mat-elevation-z8">
       <!-- Checkbox Column -->
       <ng-container matColumnDef="select">
         <th mat-header-cell *matHeaderCellDef>
@@ -65,7 +65,7 @@
   </div>
 
   <mat-accordion class="example-headers-align">
-    @for (element of ELEMENT_DATA; track i; let i = $index) {
+    @for (element of ELEMENT_DATA(); track i; let i = $index) {
       <mat-expansion-panel
         class="mat-expansion-panel"
         hideToggle

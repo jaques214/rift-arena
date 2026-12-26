@@ -44,11 +44,7 @@ public class RiotAccountService(
 
     public async Task<RiotPlayer> GetPlayerByRiotIdAsync(string gameName, string tagLine, string region, CancellationToken ct = default)
     {
-        gameName = gameName?.Trim();
-        tagLine = tagLine?.Trim().TrimStart('#');
-        if (string.IsNullOrEmpty(gameName) || string.IsNullOrEmpty(tagLine))
-            throw new AppException("Enter your Riot ID as game name and tag, e.g. Faker#KR1.");
-
+        (gameName, tagLine) = ParseRiotId(gameName, tagLine);
         var platform = ParsePlatform(region);
 
         var account = await CallRiot(() => riotApi.AccountV1().GetByRiotIdAsync(AccountRoute(platform), gameName, tagLine, ct));
@@ -96,7 +92,16 @@ public class RiotAccountService(
         return new RiotPlayer(puuid, gameName, tagLine, regionName, summoner.ProfileIconId, summoner.SummonerLevel, rank);
     }
 
-    private static PlatformRoute ParsePlatform(string region)
+    internal static (string GameName, string TagLine) ParseRiotId(string gameName, string tagLine)
+    {
+        gameName = gameName?.Trim();
+        tagLine = tagLine?.Trim().TrimStart('#');
+        if (string.IsNullOrEmpty(gameName) || string.IsNullOrEmpty(tagLine))
+            throw new AppException("Enter your Riot ID as game name and tag, e.g. Faker#KR1.");
+        return (gameName, tagLine);
+    }
+
+    internal static PlatformRoute ParsePlatform(string region)
     {
         if (!Enum.TryParse<PlatformRoute>(region?.Trim(), ignoreCase: true, out var platform)
             || !Enum.IsDefined(platform) || platform == PlatformRoute.PBE1)

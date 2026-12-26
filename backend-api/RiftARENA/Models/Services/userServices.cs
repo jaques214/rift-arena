@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 
 using Microsoft.IdentityModel.Tokens;
 using System.Security.Claims;
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
 using System.IdentityModel.Tokens.Jwt;
 using System.IO;
 
@@ -39,13 +41,15 @@ public class UserServices : IUserService
     private RiftArenaContext _context;
     private readonly IRiotAccountService _riot;
     private readonly IImageStore _images;
+    private readonly ITeamService _teams;
 
 
-    public UserServices(RiftArenaContext context, IRiotAccountService riot, IImageStore images)
+    public UserServices(RiftArenaContext context, IRiotAccountService riot, IImageStore images, ITeamService teams)
     {
         _context = context;
         _riot = riot;
         _images = images;
+        _teams = teams;
     }
 
     //Retorna uma lista com os pedidos de um determinado User
@@ -60,8 +64,21 @@ public class UserServices : IUserService
 
         return userTemp.Requests;
     }
-    // Riot asks players to equip this profile icon to prove they own the account.
-    public const int VerificationIconId = 7;
+    // A player proves they own a Riot account by equipping a profile icon picked at random when they
+    // link it. Icons 0–28 are the starter icons every account owns.
+    private const int FirstStarterIconId = 0;
+    private const int LastStarterIconId = 28;
+
+    private static int NewVerificationIconId(int currentIconId)
+    {
+        // Never the icon already equipped, or the check would pass without the player doing anything.
+        int icon;
+        do
+        {
+            icon = RandomNumberGenerator.GetInt32(FirstStarterIconId, LastStarterIconId + 1);
+        } while (icon == currentIconId);
+        return icon;
+    }
 
     //Conecta a conta riot retornando já o user atualizado
     public async Task<User> LinkRiotAsync(string userNickname, string gameName, string tagLine, string region)
@@ -73,8 +90,17 @@ public class UserServices : IUserService
 
         var player = await _riot.GetPlayerByRiotIdAsync(gameName, tagLine, region);
 
-        if (_context.Users.Any(u => u.LinkedAccount.Puuid == player.Puuid))
-            throw new AppException($"{player.RiotId} is already linked to another RiftArena account.");
+        // Only a verified link keeps others out. An unverified one proves nothing, so whoever links the
+        // account next takes it over, and the first to verify keeps it.
+        var holder = _context.Users.FirstOrDefault(u => u.LinkedAccount.Puuid == player.Puuid);
+        if (holder != null)
+        {
+            if (holder.LinkedAccount.Validated)
+                throw new AppException($"{player.RiotId} is already linked to another RiftArena account.");
+
+            holder.LinkedAccount = null;
+            holder.ContaRiot = null;
+        }
 
         // A row left behind by an earlier unlink is reused instead of clashing on the PUUID key.
         var linkedTemp = _context.LinkedAccounts.Find(player.Puuid);
@@ -85,6 +111,9 @@ public class UserServices : IUserService
         }
 
         Apply(linkedTemp, player);
+        // Whatever an earlier holder of the row proved doesn't carry over.
+        linkedTemp.Validated = false;
+        linkedTemp.VerificationIconId = NewVerificationIconId(player.ProfileIconId);
         userTemp.LinkedAccount = linkedTemp;
         userTemp.ContaRiot = player.RiotId;
 
@@ -109,9 +138,22 @@ public class UserServices : IUserService
         var player = await _riot.GetPlayerByPuuidAsync(linkedTemp.Puuid, linkedTemp.Region);
         Apply(linkedTemp, player);
 
-        if (!linkedTemp.Validated)
-            throw new AppException("Equip the verification profile icon in the League client, then try again.");
+        if (linkedTemp.Validated)
+            return linkedTemp;
 
+        // Links made before icons were picked at random have none yet.
+        if (linkedTemp.VerificationIconId == null)
+        {
+            linkedTemp.VerificationIconId = NewVerificationIconId(player.ProfileIconId);
+            throw new AppException($"Equip profile icon {linkedTemp.VerificationIconId} in the League client, then try again.");
+        }
+
+        if (player.ProfileIconId != linkedTemp.VerificationIconId)
+            throw new AppException($"Equip profile icon {linkedTemp.VerificationIconId} in the League client, then try again.");
+
+        // Once verified, the player may change their icon back.
+        linkedTemp.Validated = true;
+        linkedTemp.VerificationIconId = null;
         return linkedTemp;
     }
 
@@ -130,8 +172,6 @@ public class UserServices : IUserService
         linked.ProfileIconID = player.ProfileIconId;
         linked.SummonerLevel = player.SummonerLevel;
         linked.Rank = player.Rank;
-        // Once verified, the player may change their icon back.
-        linked.Validated |= player.ProfileIconId == VerificationIconId;
     }
 
     //Desvincula a conta RIOT vinculada de um user
@@ -206,11 +246,8 @@ public class UserServices : IUserService
         // update password if it was entered
         if (!string.IsNullOrWhiteSpace(password))
         {
-            byte[] passwordHash, passwordSalt;
-            CreatePasswordHash(password, out passwordHash, out passwordSalt);
-
-            user.PasswordHash = passwordHash;
-            user.PasswordSalt = passwordSalt;
+            PasswordPolicy.Check(password);
+            SetPassword(user, password);
         }
 
         _context.Users.Update(user);
@@ -229,6 +266,20 @@ public class UserServices : IUserService
         var user = GetByUsername(username);
         if (user != null)
         {
+            // Teams and tournaments name their leader and creator by nickname. Deleting the account
+            // from under them would leave them leaderless, so that's refused while they are active.
+            if (_context.Teams.Any(t => t.TeamLeader == user.Nickname))
+                throw new AppException("You lead a team. Make another member the leader, or delete the team, before deleting your account.");
+
+            if (_context.Tournaments.Any(t => t.CreatorNickname == user.Nickname
+                    && t.State != Status.Closed && t.State != Status.Canceled))
+                throw new AppException("You have tournaments that haven't ended. Delete them, or wait for them to end, before deleting your account.");
+
+            // A plain member leaves their team first, so its member count stays right.
+            if (user.TeamTag != null && _teams.GetByTag(user.TeamTag) != null)
+                _teams.LeaveTeam(user.Nickname, null);
+
+            _context.Requests.RemoveRange(user.Requests.ToList());
             _context.Users.Remove(user);
             if (user.LinkedAccount != null)
                 _context.LinkedAccounts.Remove(user.LinkedAccount);
@@ -250,17 +301,19 @@ public class UserServices : IUserService
         if (string.IsNullOrWhiteSpace(password))
             throw new AppException("Password is required");
 
+        PasswordPolicy.Check(password);
+
         if (string.IsNullOrWhiteSpace(user.Nickname))
             throw new AppException("Nickname is required");
 
-        if (_context.Users.Any(x => x.Nickname == user.Nickname))
+        // A deleted account's nickname stays taken while a team or (finished) tournament still names
+        // it as leader or creator: its new owner would otherwise control them.
+        if (_context.Users.Any(x => x.Nickname == user.Nickname)
+            || _context.Teams.Any(t => t.TeamLeader == user.Nickname)
+            || _context.Tournaments.Any(t => t.CreatorNickname == user.Nickname))
             throw new AppException("Username \"" + user.Nickname + "\" is already taken");
 
-        byte[] passwordHash, passwordSalt;
-        CreatePasswordHash(password, out passwordHash, out passwordSalt);
-
-        user.PasswordHash = passwordHash;
-        user.PasswordSalt = passwordSalt;
+        SetPassword(user, password);
 
         _context.Users.Add(user);
         _context.SaveChanges();
@@ -268,35 +321,39 @@ public class UserServices : IUserService
         return user;
     }
 
-    private static void CreatePasswordHash(string password, out byte[] passwordHash, out byte[] passwordSalt)
-    {
-        if (password == null) throw new ArgumentNullException("password");
-        if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("Value cannot be empty or whitespace only string.", "password");
+    // Passwords are hashed with ASP.NET Core Identity's hasher: PBKDF2-HMAC-SHA512, 100,000 iterations,
+    // random salt, all in one self-describing value that PasswordHash stores (PasswordSalt is then null).
+    // Accounts created before used a single HMAC-SHA512 keyed by PasswordSalt. Those still verify and
+    // are re-hashed the next time their owner logs in.
+    private static readonly PasswordHasher<User> Hasher = new();
 
-        using (var hmac = new System.Security.Cryptography.HMACSHA512())
-        {
-            passwordSalt = hmac.Key;
-            passwordHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-        }
+    // Verified against when the nickname doesn't exist, so a failed login takes as long either way
+    // and its timing doesn't tell which nicknames are registered.
+    private static readonly Lazy<string> MissingUserHash = new(() => Hasher.HashPassword(new User(), Guid.NewGuid().ToString()));
+
+    private static void SetPassword(User user, string password)
+    {
+        user.PasswordHash = Convert.FromBase64String(Hasher.HashPassword(user, password));
+        user.PasswordSalt = null;
     }
 
-    public static bool VerifyPasswordHash(string password, byte[] storedHash, byte[] storedSalt)
+    private static bool VerifyPassword(User user, string password, out bool needsRehash)
     {
-        if (password == null) throw new ArgumentNullException("password");
-        if (string.IsNullOrWhiteSpace(password)) throw new ArgumentException("Value cannot be empty or whitespace only string.", "password");
-        if (storedHash.Length != 64) throw new ArgumentException("Invalid length of password hash (64 bytes expected).", "passwordHash");
-        if (storedSalt.Length != 128) throw new ArgumentException("Invalid length of password salt (128 bytes expected).", "passwordHash");
+        needsRehash = false;
+        if (user.PasswordHash is not { Length: > 0 })
+            return false;
 
-        using (var hmac = new System.Security.Cryptography.HMACSHA512(storedSalt))
+        if (user.PasswordSalt is { Length: > 0 })
         {
-            var computedHash = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
-            for (int i = 0; i < computedHash.Length; i++)
-            {
-                if (computedHash[i] != storedHash[i]) return false;
-            }
+            using var hmac = new HMACSHA512(user.PasswordSalt);
+            var computed = hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(password));
+            needsRehash = CryptographicOperations.FixedTimeEquals(computed, user.PasswordHash);
+            return needsRehash;
         }
 
-        return true;
+        var result = Hasher.VerifyHashedPassword(user, Convert.ToBase64String(user.PasswordHash), password);
+        needsRehash = result == PasswordVerificationResult.SuccessRehashNeeded;
+        return result != PasswordVerificationResult.Failed;
     }
 
     /// <summary>
@@ -313,15 +370,22 @@ public class UserServices : IUserService
         }
 
         var user = _context.Users.SingleOrDefault(x => x.Nickname == username);
-        if (user != null)
+        if (user == null)
         {
-            if (VerifyPasswordHash(password, user.PasswordHash, user.PasswordSalt))
-            {
-                return user;
-            }
+            Hasher.VerifyHashedPassword(new User(), MissingUserHash.Value, password);
+            return null;
         }
 
-        return null;
+        if (!VerifyPassword(user, password, out var needsRehash))
+            return null;
+
+        if (needsRehash)
+        {
+            SetPassword(user, password);
+            _context.SaveChanges();
+        }
+
+        return user;
     }
 
 

@@ -4,7 +4,7 @@
   </a>
 
   <span class="example-spacer"></span>
-  @if (!user?.nickname) {
+  @if (!user()?.nickname) {
   <!--if user isn't logged-->
     <div class="account">
       <a href="/login" routerLink="/login" class="auth">Login</a>
@@ -32,9 +32,9 @@
   }
   @else {
     <!--if user is connected -->
-    <span class="request-badge" routerLink="/requests">{{ numberOfRequests }}</span>
+    <span class="request-badge" routerLink="/requests">{{ numberOfRequests() }}</span>
     <div class="account" [matMenuTriggerFor]="profile">
-      <span class="nickname">{{ user?.nickname }}</span>
+      <span class="nickname">{{ user()?.nickname }}</span>
       <img
         ngSrc="{{ toogleProfileIcon() }}"
         alt="Profile Icon"
@@ -48,7 +48,7 @@
     <mat-menu #profile="matMenu">
       <button type="button" mat-menu-item routerLink="/profile">My Profile</button>
       <button type="button" mat-menu-item routerLink="/view-my-tourneys">My Tournaments</button>
-      @if (hasTeam) {
+      @if (hasTeam()) {
         <button type="button" mat-menu-item routerLink="/view-my-team">My Team</button>
       }
       <button type="button" mat-menu-item (click)="logout()">Logout</button>
@@ -64,14 +64,14 @@
         <div>
           <a href="/create-tourney" routerLink="/create-tourney">Create</a>
           <a href="/view-all-tourneys" routerLink="/view-all-tourneys">View All</a>
-          @if (hasTeam) {
+          @if (hasTeam()) {
             <a href="/join-tournament" routerLink="/join-tournament">Join</a>
           }
         </div>
 
         <h1>Teams</h1>
         <div>
-          @if (!hasTeam) {
+          @if (!hasTeam()) {
             <a href="/create-team" routerLink="/create-team">Create</a>
           }
           <a href="/view-all-teams" routerLink="/view-all-teams">View All</a>

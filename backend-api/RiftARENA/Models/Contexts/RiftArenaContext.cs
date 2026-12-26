@@ -11,6 +11,7 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
     public DbSet<LinkedAccount> LinkedAccounts { get; set; }
     public DbSet<Messages> Messages { get; set; }
     public DbSet<TeamTournament> TeamTournaments { get; set; }
+    public DbSet<Upload> Uploads { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -27,6 +28,21 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
             .WithMany(t => t.TeamTournaments)
             .HasForeignKey(tt => tt.TournamentId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        // The services check these before saving, but two requests at once can both pass the check.
+        // The indexes make the second one fail instead (see AppExceptionFilter for its message).
+        // SQL Server leaves NULLs out of them, and compares text without case, as the checks do.
+        modelBuilder.Entity<User>().HasIndex(u => u.Nickname).IsUnique();
+        // One RiftArena account per Riot account.
+        modelBuilder.Entity<User>().HasIndex("LinkedAccountID").IsUnique();
+        modelBuilder.Entity<Team>().HasIndex(t => t.Name).IsUnique();
+        modelBuilder.Entity<Team>().HasIndex(t => t.Tag).IsUnique();
+        // One team per leader.
+        modelBuilder.Entity<Team>().HasIndex(t => t.TeamLeader).IsUnique();
+
+        // The upload quota counts a user's uploads; the cleanup looks for old ones.
+        modelBuilder.Entity<Upload>().HasIndex(u => u.UserID);
+        modelBuilder.Entity<Upload>().HasIndex(u => u.UploadedAt);
 
         base.OnModelCreating(modelBuilder);
     }

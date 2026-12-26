@@ -1,5 +1,5 @@
 <app-nav-bar></app-nav-bar>
-@if (team != undefined) {
+@if (team(); as team) {
   <header>
     <h1>My Team</h1>
   </header>
@@ -27,7 +27,7 @@
     <p>Currently there are no teams</p>
   } @else {
     <section class="flex-container">
-      @for (team of teams; track team.teamId; let idx = $index) {
+      @for (team of teams(); track team.teamId; let idx = $index) {
         <ng-container class="team-content">
           <div class="star-icon">
             <figure>

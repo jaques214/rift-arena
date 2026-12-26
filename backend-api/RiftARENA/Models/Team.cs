@@ -12,12 +12,16 @@ public class Team
 
     [Key]
     public int TeamId { get; set; }
+    [MaxLength(FieldLengths.TeamName)]
     public string Name { get; set; }
     [RegularExpression(@"^[A-Z]{3}$", ErrorMessage = "TAG should only have 3 characters and can only be letters")]
+    [MaxLength(FieldLengths.TeamTag)]
     public string Tag { get; set; }
+    [MaxLength(FieldLengths.Nickname)]
     public string TeamLeader { get; set; }
         
     [RegularExpression(@"^([A-Z]+)$", ErrorMessage = "Rank can only be capital letters")]
+    [MaxLength(FieldLengths.Rank)]
     public string Rank { get; set; }
 
     public int NumberMembers { get; set; }
@@ -32,6 +36,7 @@ public class Team
 
     public virtual List<User> Members { get; set; }
 
+    [MaxLength(FieldLengths.Poster)]
     public string Poster { get; set; }
 
     public virtual List<Tournament> Tournament { get; set; }

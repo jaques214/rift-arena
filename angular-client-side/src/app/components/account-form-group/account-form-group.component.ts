@@ -1,4 +1,3 @@
-import { NgOptimizedImage } from '@angular/common';
 import type { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, input, model, type OnInit, signal } from '@angular/core';
 import {
@@ -14,12 +13,8 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { DataDragonService } from '@services/data-dragon/data-dragon.service';
 import { UserRestService } from '@services/user-rest/user-rest.service';
 import type { FieldInput } from '@shared/utils';
-
-/** Profile icon players equip to prove they own the account (see UserServices.VerificationIconId). */
-export const VERIFICATION_ICON_ID = 7;
 
 @Component({
   selector: 'app-account-form-group',
@@ -34,12 +29,10 @@ export const VERIFICATION_ICON_ID = 7;
     MatIconModule,
     MatInputModule,
     MatButtonModule,
-    NgOptimizedImage,
   ],
 })
 export class AccountFormGroupComponent implements OnInit {
   private restService = inject(UserRestService);
-  protected dataDragon = inject(DataDragonService);
 
   value = input<string>('');
   formFields = input<FieldInput[]>([]);
@@ -48,8 +41,6 @@ export class AccountFormGroupComponent implements OnInit {
   message!: string;
   serverError = signal<string | null>(null);
   submitting = signal(false);
-
-  protected readonly verificationIconId = VERIFICATION_ICON_ID;
 
   ngOnInit(): void {
     this.form = new FormGroup({

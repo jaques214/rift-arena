@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NavBarComponent } from '@components/nav-bar/nav-bar.component';
@@ -27,14 +27,14 @@ export class ViewTourneyComponent implements OnInit {
   private tourneyRestService = inject(TourneyRestService);
 
   tourneyId: number = this.route.snapshot.params['id'];
-  tourney!: Tournament;
+  tourney = signal<Tournament | undefined>(undefined);
   tournaments: Tournament[] = [];
   tourneysList: string[] = [];
   idList: number[] = [];
 
   ngOnInit(): void {
     this.getTournament(this.tourneyId).subscribe((tourney) => {
-      this.tourney = tourney;
+      this.tourney.set(tourney);
     });
   }
 

@@ -1,5 +1,5 @@
 import { NgClass, NgOptimizedImage, ViewportScroller } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import {
   FormBuilder,
   FormControl,
@@ -59,7 +59,7 @@ export class ViewMyTeamComponent implements OnInit {
   nickname!: string;
   nicknameList: string[] = [];
   teamTag!: string;
-  team!: Team;
+  team = signal<Team | undefined>(undefined);
   dataSource = new MatTableDataSource<Team>();
   users: User[] = [];
   isShow = true;
@@ -69,9 +69,11 @@ export class ViewMyTeamComponent implements OnInit {
   filename!: string;
   response!: UploadResponse;
   editForm!: FormGroup;
-  form: FormGroup = new FormGroup({
-    users: new FormControl(''),
-  });
+  form = signal<FormGroup>(
+    new FormGroup({
+      users: new FormControl(''),
+    }),
+  );
   //route: string = this.router.url;
 
   ngOnInit(): void {
@@ -84,20 +86,20 @@ export class ViewMyTeamComponent implements OnInit {
       this.users = data;
       this.populateUsers();
 
-      this.form = this.formBuilder.group(
-        {
-          users: ['', Validators.required],
-        },
-        {
-          validators: [matchUser('users', this.nicknameList)],
-        },
+      this.form.set(
+        this.formBuilder.group(
+          {
+            users: ['', Validators.required],
+          },
+          {
+            validators: [matchUser('users', this.nicknameList)],
+          },
+        ),
       );
     });
     this.getUser().subscribe((user) => {
       this.nickname = user.nickname ?? '';
-      this.getTeam(user.teamTag ?? '').subscribe((team) => {
-        this.team = team;
-      });
+      this.getTeam(user.teamTag ?? '').subscribe((team) => this.team.set(team));
     });
   }
 
@@ -126,7 +128,7 @@ export class ViewMyTeamComponent implements OnInit {
   }
 
   getTeamValue(value: string): string {
-    const currentTeam = this.team;
+    const currentTeam = this.team();
 
     if (currentTeam != null) {
       const values = Object.entries(currentTeam);
@@ -160,7 +162,7 @@ export class ViewMyTeamComponent implements OnInit {
   }
 
   getClass() {
-    return this.team?.poster === undefined ? 'none' : 'caption';
+    return this.team()?.poster ? 'caption' : 'none';
   }
 
   getCompletePercentage(numberMembers: number) {
@@ -168,13 +170,13 @@ export class ViewMyTeamComponent implements OnInit {
   }
 
   changeTitle() {
-    return this.team?.poster ? 'Change Team Poster' : 'Upload Team Poster';
+    return this.team()?.poster ? 'Change Team Poster' : 'Upload Team Poster';
   }
 
   public uploadFinished = (event: UploadResponse) => {
     this.response = event;
-    this.team.poster = this.response.dbPath;
-    this.filename = this.team.poster;
+    this.team.update((team) => team && { ...team, poster: event.dbPath });
+    this.filename = event.dbPath;
   };
 
   getFileName(): string {
@@ -188,11 +190,12 @@ export class ViewMyTeamComponent implements OnInit {
   };
 
   getErrorMessage() {
-    if (this.form.get('users')?.hasError('required')) {
+    if (this.form().get('users')?.hasError('required')) {
       return 'You must enter a value';
     }
 
-    return this.form.get('users')?.hasError('users') || this.form.get('users')?.errors?.['matching']
+    return this.form().get('users')?.hasError('users') ||
+      this.form().get('users')?.errors?.['matching']
       ? "This user doesn't exist."
       : '';
   }

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using RiftArena.Models.Contexts;
 using RiftArena.Models.Services;
 using System;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 using RiftArena.Helpers;
@@ -24,7 +25,7 @@ using Camille.RiotGames;
 
 namespace RiftArena;
 
-public class Startup(IConfiguration configuration)
+public class Startup(IConfiguration configuration, IWebHostEnvironment environment)
 {
     private IConfiguration Configuration { get; } = configuration;
 
@@ -48,6 +49,7 @@ public class Startup(IConfiguration configuration)
         });
 
         services.AddCors();
+        services.AddAppRateLimits();
 
         services.AddSwaggerGen(c =>
         {
@@ -106,6 +108,23 @@ public class Startup(IConfiguration configuration)
                     ValidateIssuer = false,
                     ValidateAudience = false
                 };
+
+                // The API finds the caller by the token's nickname. A token must still name a live
+                // account with its user ID: otherwise, once an account is deleted, its tokens would
+                // act as whoever registers that nickname next.
+                x.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = async ctx =>
+                    {
+                        var nickname = ctx.Principal?.FindFirstValue(ClaimTypes.Name);
+                        var exists = int.TryParse(ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId)
+                            && nickname != null
+                            && await ctx.HttpContext.RequestServices.GetRequiredService<RiftArenaContext>()
+                                .Users.AnyAsync(u => u.UserID == userId && u.Nickname == nickname, ctx.HttpContext.RequestAborted);
+                        if (!exists)
+                            ctx.Fail("The account this token was issued to no longer exists.");
+                    }
+                };
             });
 
         // One Camille client for the whole app, so its rate limiter sees every request.
@@ -117,11 +136,21 @@ public class Startup(IConfiguration configuration)
                 sp.GetRequiredService<ILogger<Startup>>().LogWarning("Riot:ApiKey is not set; Riot account features will fail.");
             return RiotGamesApi.NewInstance(apiKey ?? string.Empty);
         });
-        services.AddScoped<IRiotAccountService, RiotAccountService>();
+        if (Configuration.GetValue<bool>("Riot:UseFake"))
+        {
+            if (!environment.IsDevelopment())
+                throw new InvalidOperationException("Riot:UseFake is only allowed in the Development environment.");
+            services.AddScoped<IRiotAccountService, FakeRiotAccountService>();
+        }
+        else
+        {
+            services.AddScoped<IRiotAccountService, RiotAccountService>();
+        }
         services.AddScoped<IUserService, UserServices>();
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();
         services.AddScoped<IImageStore, ImageStore>();
+        services.AddHostedService<AbandonedUploadCleanup>();
         services.AddAuthentication(IISDefaults.AuthenticationScheme);
     }
 
@@ -132,6 +161,10 @@ public class Startup(IConfiguration configuration)
         {
             app.UseDeveloperExceptionPage();
         }
+
+        if (Configuration.GetValue<bool>("Riot:UseFake"))
+            app.ApplicationServices.GetRequiredService<ILogger<Startup>>()
+                .LogWarning("Riot:UseFake is on: Riot accounts are made up and verification always passes.");
 
         app.UseSwagger();
         app.UseSwaggerUI(c =>
@@ -189,6 +222,8 @@ public class Startup(IConfiguration configuration)
             .AllowAnyHeader());
 
         app.UseAuthentication();
+        // After authentication, so per-user limits know who is calling; posters served above don't count.
+        app.UseRateLimiter();
         app.UseAuthorization();
             
 

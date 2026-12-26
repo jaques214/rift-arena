@@ -12,6 +12,8 @@ export type LinkedAccount = {
   rank?: string;
   region?: string;
   validated?: boolean;
+  /** Profile icon to equip to prove ownership; set until the account is validated. */
+  verificationIconId?: number | null;
   user?: User;
 };
 

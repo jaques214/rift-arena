@@ -7,6 +7,7 @@ public class Request
     [Key]
     public int RequestId { get; set; }
 
+    [MaxLength(FieldLengths.Nickname)]
     public string UserNickname { get; set; }
 
     public virtual Team Team { get; set; }

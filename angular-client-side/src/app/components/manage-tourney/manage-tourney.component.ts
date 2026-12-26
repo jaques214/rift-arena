@@ -1,5 +1,5 @@
 import { STEPPER_GLOBAL_OPTIONS } from '@angular/cdk/stepper';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, inject, type OnInit, signal } from '@angular/core';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -56,7 +56,7 @@ export class ManageTourneyComponent implements OnInit {
     { value: ['team3', 'team4'] },
     { value: ['team5', 'team6'] },
   ];
-  teams: Team[] = [];
+  teams = signal<Team[]>([]);
   radioGroup: RadioGroupType[] = [{ v: 'abc' }, { v: 'xas' }, { v: 'asd' }];
 
   s: number = this.stages.length - 1;
@@ -70,7 +70,7 @@ export class ManageTourneyComponent implements OnInit {
 
   ngOnInit(): void {
     this.getTeams().subscribe((data: Team[]) => {
-      this.teams = data;
+      this.teams.set(data);
     });
   }
 

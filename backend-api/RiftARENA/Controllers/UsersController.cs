@@ -15,6 +15,7 @@ using Microsoft.Data.SqlClient;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
 using System.Security.Claims;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -52,13 +53,13 @@ public class UsersController : ControllerBase
     /// </summary>
     /// <returns>OK 200 e uma lista com os pedidos do utilizador logado</returns>
     [HttpGet("requests", Name = "GetUserRequests"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<List<Request>>(StatusCodes.Status200OK)]
+    [ProducesResponseType<List<InviteResponse>>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public ActionResult GetAllRequestsByUserId()
     {
         var list = _userService.GetAllRequestsOfUserById(User.Identity.Name);
 
-        return Ok(list);
+        return Ok(list.Select(InviteResponse.From).ToList());
     }
 
     //POST: api/Users/vincularConta
@@ -68,13 +69,14 @@ public class UsersController : ControllerBase
     /// <param name="acc">Riot ID (game name e tag) e região da conta RIOT a ser vinculada</param>
     /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("vincularConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<User>(StatusCodes.Status200OK)]
+    [EnableRateLimiting(RateLimits.Riot)]
+    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> linkContaRiot([FromBody] LinkRiotRequest acc)
     {
         User userTemp = await _userService.LinkRiotAsync(User.Identity.Name, acc.GameName, acc.TagLine, acc.Region);
         _context.SaveChanges();
-        return Ok(userTemp);
+        return Ok(CurrentUserResponse.From(userTemp));
     }
 
     //POST: api/Users/validarConta
@@ -83,6 +85,7 @@ public class UsersController : ControllerBase
     /// </summary>
     /// <returns>OK 200 ou Bad Request 400 e mensagem de erro</returns>
     [HttpPost("validarConta"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Riot)]
     [ProducesResponseType<RiotValidationResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ValidateRiotAccount()
@@ -108,6 +111,7 @@ public class UsersController : ControllerBase
 
     //Vai atualizar as informações da conta Riot do utilizador
     [HttpPost("updateRiot"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [EnableRateLimiting(RateLimits.Riot)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> UpdateStatsRiotAccount()
@@ -140,6 +144,7 @@ public class UsersController : ControllerBase
     /// <returns>Ok 200 e utilizador registado ou Bad Request 400 e mensagem de erro</returns>
     [AllowAnonymous]
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimits.Register)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult Register([FromBody] RegisterRequest request)
@@ -189,16 +194,16 @@ public class UsersController : ControllerBase
     /// <param name="username">Nickname do utilizador a ser pesquisado.</param>
     /// <returns>Os dados do utilizador pesquisado.</returns>
     [HttpGet("{username}", Name = "GetUser")]
-    [ProducesResponseType<User>(StatusCodes.Status200OK)]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<User> GetByUsername([FromBody] User username)
+    public ActionResult<UserResponse> GetByUsername(string username)
     {
-        var user = _userService.GetByUsername(username.Nickname);
+        var user = _userService.GetByUsername(username);
         if (user == null)
         {
             return NotFound();
         }
-        return user;
+        return UserResponse.From(user);
     }
 
     /// <summary>
@@ -206,17 +211,16 @@ public class UsersController : ControllerBase
     /// </summary>
     /// <returns>Os dados do utilizador logado.</returns>
     [HttpGet("withToken"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
-    [ProducesResponseType<User>(StatusCodes.Status200OK)]
+    [ProducesResponseType<CurrentUserResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public ActionResult<User> GetByToken()
-
+    public ActionResult<CurrentUserResponse> GetByToken()
     {
         var user = _userService.GetByUsername(User.Identity.Name);
         if (user == null)
         {
             return NotFound();
         }
-        return user;
+        return CurrentUserResponse.From(user);
     }
 
     //GET: api/Users 
@@ -225,16 +229,10 @@ public class UsersController : ControllerBase
     /// </summary>
     /// <returns>OK 200 e lista com todos os utilizadores registados.</returns>
     [HttpGet]
-    [ProducesResponseType<IEnumerable<User>>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType<IEnumerable<UserResponse>>(StatusCodes.Status200OK)]
     public ActionResult GetAll()
     {
-        var users = _userService.GetAll();
-        if (users == null)
-        {
-            return NoContent();
-        }
-        return Ok(users);
+        return Ok(_userService.GetAll().Select(UserResponse.From).ToList());
     }
 
     //DELETE: api/Users
@@ -285,6 +283,7 @@ public class UsersController : ControllerBase
     /// <returns>OK 200 e ID, nickname e token do utilizador.</returns>
     [AllowAnonymous]
     [HttpPost("login")]
+    [EnableRateLimiting(RateLimits.Login)]
     [ProducesResponseType<TokenResponse>(StatusCodes.Status200OK)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
     public IActionResult LoginAuthenticate([FromBody] LoginRequest userLogin)
