@@ -7,9 +7,9 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { dateValidator } from '@app/CustomValidator';
+import { dateValidator, enumValidator } from '@app/CustomValidator';
 import { RANK_LIST } from '@app/shared/utils';
-import type { Tournament } from '@models/tournament';
+import { FORMAT_LABELS, type Tournament } from '@models/tournament';
 import { TourneyRestService } from '@services/tourney-rest/tourney-rest.service';
 import type { Observable } from 'rxjs';
 import { first } from 'rxjs/operators';
@@ -30,6 +30,7 @@ export class CreateTourneyComponent implements OnInit {
   filename!: string;
   response!: UploadResponse;
   ranks: string[] = RANK_LIST;
+  readonly formats = Object.entries(FORMAT_LABELS);
 
   regions: string[] = ['br1', 'eun1', 'euw1', 'jp1', 'kr', 'la1', 'la2', 'na1', 'oc1', 'ru', 'tr1'];
 
@@ -37,12 +38,15 @@ export class CreateTourneyComponent implements OnInit {
     this.form = new FormGroup({
       tourneyName: new FormControl(null, [
         Validators.required,
-        Validators.pattern('^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z])+[a-z]*)*)$'),
       ]),
-      description: new FormControl(null),
-      maxTeams: new FormControl(null),
-      rank: new FormControl(null),
-      region: new FormControl(null),
+      description: new FormControl(null, [Validators.required, Validators.maxLength(255)]),
+      format: new FormControl('SINGLE_ELIMINATION', [
+        Validators.required,
+        enumValidator(Object.keys(FORMAT_LABELS)),
+      ]),
+      maxTeams: new FormControl(4, [Validators.required, enumValidator([4, 8, 16])]),
+      rank: new FormControl(null, [Validators.required, enumValidator(RANK_LIST)]),
+      region: new FormControl(null, [Validators.required, enumValidator(this.regions)]),
       dateTourney: new FormControl(null, [Validators.required, dateValidator()]),
     });
   }
@@ -63,15 +67,7 @@ export class CreateTourneyComponent implements OnInit {
   }
 
   isEnable(): boolean {
-    return !(
-      !this.form.get('tourneyName')?.valid ||
-      this.form.get('maxTeams')?.value == null ||
-      this.form.get('description')?.value == null ||
-      this.form.get('rank')?.value == null ||
-      this.form.get('region')?.value == null ||
-      !this.form.get('dateTourney')?.valid ||
-      this.filename === undefined
-    );
+    return this.form.valid && this.filename !== undefined;
   }
 
   save() {
@@ -86,6 +82,7 @@ export class CreateTourneyComponent implements OnInit {
       this.tourneyRest
         .createTourney({
           Name: name,
+          Format: this.form.get('format')?.value,
           MaxTeams: y,
           Description: description,
           Rank: rank,

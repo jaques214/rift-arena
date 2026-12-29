@@ -31,8 +31,8 @@
             @if (tourney.state == 'CLOSED') {
               <a href="{{ clickEvent(tourney.tournamentId) }}" class="card-link">View More</a>
             }
-            @if (tourney.state == 'ONLINE') {
-              <a href="/manage-tourney" class="card-link">Manage Brackets</a>
+            @if (['NOT_PUBLISHED', 'PUBLISHED', 'ONLINE'].includes(tourney.state)) {
+              <a href="/manage-tourney/{{ tourney.tournamentId }}" class="card-link">Manage</a>
             }
             @if (tourney.state == 'NOT_PUBLISHED') {
               <a href="{{ clickEditEvent(tourney.tournamentId) }}" class="card-link">Edit</a>

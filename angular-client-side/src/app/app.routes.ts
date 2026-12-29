@@ -87,11 +87,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
-    path: 'manage-tourney',
+    path: 'manage-tourney/:id',
     loadComponent: () =>
       import('@components/manage-tourney/manage-tourney.component').then(
         (m) => m.ManageTourneyComponent,
       ),
+    canActivate: [authGuard],
   },
   {
     path: 'view-my-tourneys',

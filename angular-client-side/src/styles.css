@@ -164,6 +164,7 @@ section.caption {
 .none .head {
   flex-direction: row;
   display: flex;
+  justify-content: space-between;
 }
 
 .details {
@@ -224,11 +225,6 @@ section {
 
 .rank {
   margin-left: 20px;
-}
-
-.staricon,
-.content {
-  width: 50%;
 }
 
 .staricon {

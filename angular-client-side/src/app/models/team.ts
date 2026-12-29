@@ -6,14 +6,14 @@ export type Team = {
   teamId?: number;
   name: string;
   tag: string;
-  teamLeader?: User;
+  teamLeader?: string;
   rank?: string;
   numberMembers: number;
   wins?: number;
   defeats?: number;
   gamesPlayed?: number;
   tournamentsWon?: number;
-  poster: string;
+  poster: string | null;
   members?: User[];
   tournament?: Tournament[];
   winrate?: number | null;

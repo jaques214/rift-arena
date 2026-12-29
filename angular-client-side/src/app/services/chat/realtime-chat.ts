@@ -83,12 +83,12 @@ export class RealtimeChatService {
       .post<{ ticket: string }>(`${this.base}/stream/ticket`, { rooms: rooms.map(roomName) })
       .pipe(
         switchMap(({ ticket }) => this.stream(ticket)),
-        catchError((err) => {
-          const failed = throwError(() => err);
-          return isUnavailable(err)
-            ? concat(of<ChatEvent>({ event: 'stream.unavailable' }), failed)
-            : failed;
-        }),
+        catchError((err) =>
+          concat(
+            isUnavailable(err) ? of<ChatEvent>({ event: 'stream.unavailable' }) : EMPTY,
+            throwError(() => err),
+          ),
+        ),
         retry({
           delay: (err) => (isFatal(err) ? throwError(() => err) : timer(2000)),
         }),

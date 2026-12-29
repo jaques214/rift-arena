@@ -1,5 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, inject, type OnInit, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import type { Team } from '@models/team';
@@ -7,8 +8,8 @@ import { TeamRestService } from '@services/team-rest/team-rest.service';
 import { UserRestService } from '@services/user-rest/user-rest.service';
 import { getRankIcon } from '@src/app/shared/utils';
 import { environment } from '@src/environments/environment';
-import type { Observable } from 'rxjs';
-import { NavBarComponent } from '../nav-bar/nav-bar.component';
+import { map, type Observable } from 'rxjs';
+import { NavBarComponent } from '@components/nav-bar/nav-bar.component';
 
 @Component({
   selector: 'app-view-all-teams',
@@ -16,15 +17,21 @@ import { NavBarComponent } from '../nav-bar/nav-bar.component';
   styleUrls: ['./view-all-teams.component.css'],
   imports: [NavBarComponent, MatButtonModule, RouterLink, NgOptimizedImage],
 })
-export class ViewAllTeamsComponent implements OnInit {
+export class ViewAllTeamsComponent {
   private userService = inject(UserRestService);
   private teamService = inject(TeamRestService);
 
-  team = signal<Team | undefined>(undefined);
-  //searchText!: string;
-  teams = signal<Team[]>([]);
+  nickname = toSignal(this.userService.getUser().pipe(map(user => user.teamTag || '')));
+  allTeams = toSignal(this.teamService.getTeams(), { initialValue: [] });
+  
+  // the user's own team
+  team = computed(() => this.allTeams().find(team => team.tag === this.nickname()));
 
-  ngOnInit(): void {
+  // all teams, except the user's own team
+  teams = computed(() => this.allTeams().filter(team => team.tag !== this.nickname()));
+  //searchText!: string;
+
+  /* ngOnInit(): void {
     this.userService.getUser().subscribe((user) => {
       const nickname = user.teamTag;
       console.log("User's team tag: ", nickname);
@@ -39,7 +46,7 @@ export class ViewAllTeamsComponent implements OnInit {
         });
       });
     });
-  }
+  } */
 
   recursiveDivideBy2(n: number): number {
     if (n === 1) return 1;
@@ -47,9 +54,9 @@ export class ViewAllTeamsComponent implements OnInit {
   }
 
   calculateStages(): number {
-    //return this.recursiveDivideBy2(this.teams().length);
+    //return this.recursiveDivideBy2(this.allTeams().length);
     let count = 0;
-    let n = this.teams().length;
+    let n = this.allTeams().length;
     while (n !== 1) {
       n = n / 2;
       count++;
@@ -63,7 +70,9 @@ export class ViewAllTeamsComponent implements OnInit {
   }
 
   getClass() {
-    return this.team()?.poster === undefined ? 'none' : 'caption';
+    console.log('team poster: ', this.team(), this.team()?.poster);
+    if (this.team() === undefined) return 'none';
+    return this.team()?.poster === null ? 'none' : 'caption';
   }
 
   public createImgPath = (serverPath: string) => {
@@ -72,16 +81,12 @@ export class ViewAllTeamsComponent implements OnInit {
       : 'assets/images/image_placeholder.png';
   };
 
-  removeItemOnce(team: Team) {
-    this.teams.update((teams) => teams.filter((t) => t !== team));
-  }
-
   getTeams(): Observable<Team[]> {
     return this.teamService.getTeams();
   }
 
   getTeamSize() {
-    return this.teams().length;
+    return this.allTeams().length;
   }
 
   getRank(key: string) {

@@ -11,8 +11,11 @@
       {{ title() }}
     </button>
     <div>
-      @if (progress > 0 && message) {
-        <span class="upload">{{ progress + ' ' + message }}</span>
+      @if (progress() === 0 && message()) {
+        <span class="upload-error">{{ message() }}</span>
+      }
+      @if (progress() > 0 && message()) {
+        <span class="upload">{{ progress() + "%" + ' ' + message() }}</span>
       }
     </div>
   </div>

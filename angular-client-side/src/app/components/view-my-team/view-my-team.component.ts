@@ -24,7 +24,7 @@ import type { User } from '@models/user';
 import { TeamRestService } from '@services/team-rest/team-rest.service';
 import { UserRestService } from '@services/user-rest/user-rest.service';
 import { matchUser } from '@src/app/confirmed.validator';
-import { getRankIcon } from '@src/app/shared/utils';
+import { getRankIcon, getRankIconHeight, getRankIconTransform } from '@src/app/shared/utils';
 import { environment } from '@src/environments/environment';
 import type { Observable } from 'rxjs';
 
@@ -99,12 +99,21 @@ export class ViewMyTeamComponent implements OnInit {
     });
     this.getUser().subscribe((user) => {
       this.nickname = user.nickname ?? '';
-      this.getTeam(user.teamTag ?? '').subscribe((team) => this.team.set(team));
+      console.log(this.nickname)
+      this.getTeam(user.teamTag ?? '').subscribe((team) => {console.log({team}); console.log(typeof team.teamLeader);this.team.set(team)});
     });
   }
 
   getRank(key: string) {
     return getRankIcon(key);
+  }
+
+  getRankTransform(key: string) {
+    return getRankIconTransform(key);
+  }
+
+  getRankHeight(key: string) {
+    return getRankIconHeight(key);
   }
 
   populateUsers() {

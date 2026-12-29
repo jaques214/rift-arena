@@ -3,12 +3,21 @@ import type { Team } from './team';
 
 export type State = 'PUBLISHED' | 'NOT_PUBLISHED' | 'CANCELED' | 'SOON' | 'ONLINE' | 'CLOSED';
 
+export type TournamentFormat = 'SINGLE_ELIMINATION' | 'ROUND_ROBIN';
+
+export const FORMAT_LABELS: Record<TournamentFormat, string> = {
+  SINGLE_ELIMINATION: 'Single elimination',
+  ROUND_ROBIN: 'Round robin',
+};
+
 export type Tournament = {
   tournamentId: number;
   numberOfTeams: number;
   maxTeams: number;
   name: string;
   state: State;
+  format: TournamentFormat;
+  creatorNickname: string;
   stages: Team[];
   rank: string;
   date: Date | string;

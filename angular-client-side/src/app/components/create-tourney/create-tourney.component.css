@@ -18,7 +18,6 @@
 @media screen and (min-width: 1000px) {
   .tourney-container {
     display: flex;
-    width: 50%;
     background-color: #dddbdb;
     justify-content: center;
     padding: 20px 10px;

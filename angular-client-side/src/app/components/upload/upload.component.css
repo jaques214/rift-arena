@@ -8,6 +8,11 @@
   color: #28a745;
 }
 
+.upload-error {
+  font-weight: bold;
+  color: #dc3545;
+}
+
 .row {
   text-align: center;
 }

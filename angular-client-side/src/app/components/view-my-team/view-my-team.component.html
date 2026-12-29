@@ -9,7 +9,7 @@
         <div class="content">
           <div>
             <div class="item">
-              <h1>{{ getTeamValue('name') }}</h1>
+              <h1 style="margin-top: 0;">{{ getTeamValue('name') }}</h1>
               <mat-icon
                 (click)="clickEvent('name')"
                 aria-hidden="false"
@@ -33,15 +33,17 @@
               </mat-icon>
             </div>
           </div>
-          <div class="rank">
+          <div
+            class="rank-emblem"
+            [style.height.px]="getRankHeight(getTeamValue('rank'))"
+            matTooltipPosition="below"
+            matTooltip="{{ getTeamValue('rank') + ' RANK' }}"
+          >
             <img
               ngSrc="{{ getRank(getTeamValue('rank')) }}"
-              class="icon"
+              [style.transform]="getRankTransform(getTeamValue('rank'))"
               alt="icon"
-              [matTooltipPosition]="'below'"
-              matTooltip="{{ getTeamValue('rank') + ' RANK' }}"
-              width="512"
-              height="585"
+              fill
             />
           </div>
         </div>
@@ -84,7 +86,7 @@
   </section>
 
   <section class="details">
-    @if (team.teamLeader?.nickname === nickname) {
+    @if (team.teamLeader === nickname) {
       <div [ngClass]="'profile-container'">
         <app-upload
           [title]="changeTitle()"
@@ -104,13 +106,17 @@
           @for (member of team.members; track member.teamId; let idx = $index) {
             <tr>
               <td class="rank-icon">
-                <img
-                  ngSrc="{{ getRank(member.linkedAccount?.rank!) }}"
-                  class="icon"
-                  alt="icon"
-                  width="512"
-                  height="585"
-                />
+                <div
+            style="width: 80px; position: relative; overflow: hidden;"
+            [style.height.px]="getRankHeight(getTeamValue('rank'))"
+          >
+            <img
+              ngSrc="{{ getRank(member.linkedAccount?.rank!) }}"
+              style="transform: scale(3); object-fit: cover;"
+              alt="icon"
+              fill
+            />
+          </div>
               </td>
               <td>
                 {{ member.nickname }}
@@ -150,8 +156,8 @@
     @if (team.teamId != null) {
       <app-chat class="team-chat" type="team" [roomId]="team.teamId" [title]="team.name + ' Chat'" />
     }
-
-    @if (team.teamLeader?.nickname === nickname) {
+    
+    @if (team.teamLeader === nickname) {
       <div class="request">
         <button mat-flat-button class="btn-blue" type="submit" (click)="toggleDisplay()">
           Add new member

@@ -4,8 +4,8 @@
     <h1>My Team</h1>
   </header>
   <section class="parallax-team">
-    @if (team.poster !== undefined) {
-      <img ngSrc="{{ createImgPath(team.poster!) }}" alt="poster" class="bg" fill />
+    @if (team.poster !== null) {
+      <img ngSrc="{{ createImgPath(team.poster) }}" alt="poster" class="bg" fill />
     }
     <div class="{{ getClass() }}">
       <div>

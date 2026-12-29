@@ -50,6 +50,18 @@
         />
       </div>
       <div class="mb-3">
+        <label for="formGroupFormat" class="form-group">Format</label>
+        <select
+          class="form-select"
+          formControlName="format"
+          id="formGroupFormat"
+        >
+          @for (format of formats; track format[0]) {
+            <option [value]="format[0]">{{ format[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="mb-3">
         <label for="formGroupNumberTeams" class="form-group"
           >Max Number of Teams</label
         >
@@ -58,9 +70,9 @@
           formControlName="maxTeams"
           id="formGroupNumberTeams"
         >
-          <option value="4">4</option>
-          <option value="8">8</option>
-          <option value="16">16</option>
+          <option [ngValue]="4">4</option>
+          <option [ngValue]="8">8</option>
+          <option [ngValue]="16">16</option>
         </select>
       </div>
       <div class="mb-3">
@@ -99,12 +111,12 @@
         />
       </div>
 
-      <div [ngClass]="'tourney-container'">
-        <app-upload [title]="'Upload Tourney Poster'" (onUploadFinished)="uploadFinished($event)"></app-upload>
-        <div>
-          <p>{{ getFileName() }}</p>
+        <div [ngClass]="'tourney-container'">
+          <app-upload [title]="'Upload Tourney Poster'" (onUploadFinished)="uploadFinished($event)"></app-upload>
+          <div>
+            <p>{{ getFileName() }}</p>
+          </div>
         </div>
-      </div>
 
       <div class="d-flex justify-content-between">
         <button

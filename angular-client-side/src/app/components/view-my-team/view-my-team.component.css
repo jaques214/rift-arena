@@ -1,0 +1,16 @@
+.rank-emblem {
+  position: relative;
+  flex-shrink: 0;
+  width: 80px;
+  /* lines the emblem up with the top of the team name's capitals */
+  margin-top: 5px;
+  overflow: hidden;
+}
+
+.rank-emblem img {
+  /* keeps the image scale independent of the cropped box; min-height wins over ngSrc fill's inline height */
+  min-height: 80px;
+  object-fit: contain;
+  object-position: top;
+  transform-origin: top;
+}

@@ -1,5 +1,5 @@
-import { HttpClient, HttpEventType } from '@angular/common/http';
-import { Component, inject, input, model, type OnInit, output } from '@angular/core';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Component, inject, input, model, type OnInit, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import type { Team } from '@models/team';
@@ -26,14 +26,14 @@ type TeamEditValues = {
   styleUrls: ['./upload.component.css'],
   imports: [MatButtonModule],
 })
-export class UploadComponent implements OnInit {
+export class UploadComponent {
   private http = inject(HttpClient);
   private router = inject(Router);
   private teamRestService = inject(TeamRestService);
   private userRestService = inject(UserRestService);
 
-  progress!: number;
-  message!: string;
+  progress = signal(0);
+  message = signal("")
   title = input.required<string>();
   onUploadFinished = output<UploadResponse>();
   teamUpdated = output<Team>();
@@ -41,8 +41,6 @@ export class UploadComponent implements OnInit {
   userObj = input<User>();
   teamObj = input<Team>();
   editValues!: TeamEditValues;
-
-  ngOnInit() {}
 
   uploadFile = (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -59,21 +57,21 @@ export class UploadComponent implements OnInit {
       .subscribe({
         next: (event) => {
           if (event.type === HttpEventType.UploadProgress)
-            this.progress = Math.round((100 * event.loaded) / (event.total ?? 0));
+            this.progress.set(Math.round((100 * event.loaded) / (event.total ?? 0)));
           else if (event.type === HttpEventType.Response) {
             if (event.body === null) {
               console.error('Upload endpoint returned an empty response.');
               return;
             }
-            this.message = 'Upload success.';
+            this.message.set('Upload success.');
             this.onUploadFinished.emit(event.body);
             // The server stores the image under a name of its own; the poster must use that name.
             this.savePoster(event.body.dbPath);
           }
         },
-        error: (err) => {
-          this.message = err?.error?.message ?? 'Upload failed.';
-          console.log(err);
+        error: (err: HttpErrorResponse) => {
+          this.message.set(err.error?.message ?? 'Upload failed.');
+          console.error(err);
         },
       });
   };
