@@ -2,7 +2,17 @@ import { isPlatformBrowser } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, inject, PLATFORM_ID } from '@angular/core';
 import { environment } from '@src/environments/environment';
-import { EMPTY, Observable, retry, switchMap, throwError, timer } from 'rxjs';
+import {
+  catchError,
+  concat,
+  EMPTY,
+  Observable,
+  of,
+  retry,
+  switchMap,
+  throwError,
+  timer,
+} from 'rxjs';
 
 export type ChatRoomType = 'team' | 'match';
 
@@ -27,6 +37,8 @@ export type ChatEvent =
   | { event: 'stream.open' }
   /** Emitted locally when the stream drops, just before it reconnects. */
   | { event: 'stream.lost' }
+  /** Emitted locally on each failed attempt to reach the chat server. */
+  | { event: 'stream.unavailable' }
   | { channel: string; event: 'room.message'; data: ChatMessage }
   | { channel: string; event: 'room.members'; data: { roomId: string; members: string[] } }
   | { channel: string; event: 'room.deleted'; data: { roomId: string } };
@@ -36,6 +48,10 @@ export const roomName = (room: ChatRoom) => `${room.type}:${room.id}`;
 /** Not worth retrying: bad token, not a member, or no such room. */
 const isFatal = (err: unknown) =>
   err instanceof HttpErrorResponse && [400, 401, 403, 404].includes(err.status);
+
+/** The chat server isn't running: no response, or a proxy answering for it. */
+const isUnavailable = (err: unknown) =>
+  err instanceof HttpErrorResponse && [0, 502, 503, 504].includes(err.status);
 
 @Injectable({
   providedIn: 'root',
@@ -67,6 +83,12 @@ export class RealtimeChatService {
       .post<{ ticket: string }>(`${this.base}/stream/ticket`, { rooms: rooms.map(roomName) })
       .pipe(
         switchMap(({ ticket }) => this.stream(ticket)),
+        catchError((err) => {
+          const failed = throwError(() => err);
+          return isUnavailable(err)
+            ? concat(of<ChatEvent>({ event: 'stream.unavailable' }), failed)
+            : failed;
+        }),
         retry({
           delay: (err) => (isFatal(err) ? throwError(() => err) : timer(2000)),
         }),

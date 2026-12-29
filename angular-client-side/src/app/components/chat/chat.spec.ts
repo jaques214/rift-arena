@@ -67,6 +67,15 @@ describe('Chat', () => {
     expect(fixture.nativeElement.querySelectorAll('.message.mine').length).toBe(1);
   });
 
+  it('shows disconnected while the chat server is down, and live once it is back', () => {
+    events.next({ event: 'stream.unavailable' });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.status').textContent.trim()).toBe('Disconnected');
+
+    events.next({ event: 'stream.open' });
+    expect(component.status()).toBe('live');
+  });
+
   it('shows the room as closed when it is deleted', () => {
     events.next({ channel: 'team:12', event: 'room.deleted', data: { roomId: 'team:12' } });
     expect(component.status()).toBe('closed');

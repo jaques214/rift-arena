@@ -37,7 +37,7 @@
                 <li class="list-group-item" style="font-weight: bold">
                   Name:
 
-                  <a href="{{ '/view-team/' + firstTeam.tag }}" style="font-weight: normal">{{ firstTeam.name }}</a>
+                  <a [routerLink]="['/view-team/', firstTeam.tag]" style="font-weight: normal">{{ firstTeam.name }}</a>
                 </li>
                 <li class="list-group-item" style="font-weight: bold">
                   Rank:
@@ -56,7 +56,7 @@
                 </li>
               </ul>
               <div class="card-body">
-                <a href="{{ '/view-team/' + firstTeam.tag }}" class="card-link">View More</a>
+                <a [routerLink]="['/view-team/', firstTeam.tag]" class="card-link">View More</a>
               </div>
             </div>
             @for (team of teams() | slice: 0 : 2; track team.tag; let idx = $index) {
@@ -70,7 +70,7 @@
                   <li class="list-group-item" style="font-weight: bold">
                     Name:
 
-                    <a href="{{ '/view-team/' + team.tag }}" style="font-weight: normal">{{ team.name }}</a>
+                    <a [routerLink]="['/view-team/', team.tag]" style="font-weight: normal">{{ team.name }}</a>
                   </li>
                   <li class="list-group-item" style="font-weight: bold">
                     Rank:
@@ -89,7 +89,7 @@
                   </li>
                 </ul>
                 <div class="card-body">
-                  <a href="{{ '/view-team/' + team?.tag }}" class="card-link">View More</a>
+                  <a [routerLink]="['/view-team/', team?.tag]" class="card-link">View More</a>
                 </div>
               </div>
             }
@@ -136,7 +136,7 @@
                 </li>
               </ul>
               <div class="card-body">
-                <a href="{{ '/view-tourney/' + firstTourney.tournamentId }}" class="card-link"
+                <a [routerLink]="['/view-tourney/', firstTourney.tournamentId]" class="card-link"
                   >View More</a
                 >
               </div>
@@ -168,7 +168,7 @@
                       </li>
                     </ul>
                     <div class="card-body">
-                      <a href="{{ '/view-tourney/' + tourney?.tournamentId }}" class="card-link"
+                      <a [routerLink]="['/view-tourney/', tourney?.tournamentId]" class="card-link"
                         >View More</a
                       >
                     </div>

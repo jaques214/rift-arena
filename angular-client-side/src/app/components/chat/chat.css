@@ -5,11 +5,16 @@
 .chat {
   display: flex;
   flex-direction: column;
-  height: 480px;
+  width: 500px;
+  padding: 0;
+  max-height: 480px;
   border: 1px solid #d6dbe6;
-  border-radius: 12px;
+  border-radius: 12px 12px 0 0;
   background: #fff;
   overflow: hidden;
+  position: fixed;
+  bottom: 0;
+  right: 10px;
 }
 
 .chat-header {
@@ -19,6 +24,26 @@
   padding: 12px 16px;
   background: #234a95;
   color: #fff;
+  flex: none;
+}
+
+.collapse-button {
+  --mat-icon-button-state-layer-size: 24px;
+  --mat-icon-button-hover-state-layer-opacity: 0;
+}
+
+.chat-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Not display: none, so the message list keeps its scroll position. */
+.chat-body.collapsed {
+  flex: none;
+  height: 0;
+  visibility: hidden;
 }
 
 .chat-header h2 {
@@ -47,6 +72,7 @@
   background: #3ddc84;
 }
 
+.status.disconnected::before,
 .status.closed::before,
 .status.error::before {
   background: #e5484d;

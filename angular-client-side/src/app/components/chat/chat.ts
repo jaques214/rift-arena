@@ -26,7 +26,7 @@ import {
   roomName,
 } from '@services/chat/realtime-chat';
 
-type ChatStatus = 'connecting' | 'live' | 'reconnecting' | 'closed' | 'error';
+type ChatStatus = 'connecting' | 'live' | 'reconnecting' | 'disconnected' | 'closed' | 'error';
 
 const MAX_LENGTH = 2000;
 
@@ -76,6 +76,7 @@ export class Chat {
   readonly draft = signal('');
   readonly sending = signal(false);
   readonly loadingOlder = signal(false);
+  readonly isActive = signal(false);
 
   readonly me = this.auth.getCurrentUserNickname();
   readonly maxLength = MAX_LENGTH;
@@ -146,6 +147,10 @@ export class Chat {
     });
   }
 
+  toggleChatWindow() {
+    this.isActive.update((active) => !active);
+  }
+
   loadOlder() {
     const before = this.nextCursor();
     const el = this.list()?.nativeElement;
@@ -183,6 +188,9 @@ export class Chat {
         break;
       case 'stream.lost':
         this.status.set('reconnecting');
+        break;
+      case 'stream.unavailable':
+        this.status.set('disconnected');
         break;
       case 'room.message':
         this.merge(room, [event.data], this.isMine(event.data));
