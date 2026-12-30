@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
-import { Component, inject, type OnInit } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   FormControl,
   FormGroup,
@@ -8,11 +9,11 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { dateValidator } from '@src/app/CustomValidator';
+import { dateValidator, enumValidator } from '@src/app/CustomValidator';
 import { FORMAT_LABELS, type Tournament } from '@src/app/models/tournament';
 import { TourneyRestService } from '@src/app/services/tourney-rest/tourney-rest.service';
 import { RANK_LIST } from '@src/app/shared/utils';
-import { first, type Observable } from 'rxjs';
+import { catchError, first, type Observable, of } from 'rxjs';
 import { NavBarComponent } from '../nav-bar/nav-bar.component';
 import { UploadComponent, type UploadResponse } from '../upload/upload.component';
 
@@ -22,40 +23,50 @@ import { UploadComponent, type UploadResponse } from '../upload/upload.component
   styleUrls: ['./edit-tournament.component.css'],
   imports: [NavBarComponent, FormsModule, ReactiveFormsModule, NgClass, UploadComponent],
 })
-export class EditTournamentComponent implements OnInit {
+export class EditTournamentComponent {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private tourneyRest = inject(TourneyRestService);
   id = this.route.snapshot.params['id'];
 
-  form!: FormGroup;
-  tourney!: Tournament;
-  filename!: string;
+  tourney = toSignal(
+    this.getTourney(this.id).pipe(
+      catchError((err) => {
+        console.error(err);
+        this.router.navigate(['']);
+        return of();
+      }),
+    ),
+  );
+  // Rebuilt with the tournament's values once it loads.
+  form = computed(() => {
+    const tourney = this.tourney();
+    return new FormGroup({
+      tourneyName: new FormControl(tourney?.name ?? null, [Validators.required]),
+      description: new FormControl(tourney?.description ?? null, [
+        Validators.required,
+        Validators.maxLength(255),
+      ]),
+      format: new FormControl(tourney?.format ?? null, [
+        Validators.required,
+        enumValidator(Object.keys(FORMAT_LABELS)),
+      ]),
+      maxTeams: new FormControl(tourney?.maxTeams ?? null, [
+        Validators.required,
+        enumValidator([4, 8, 16]),
+      ]),
+      rank: new FormControl(tourney?.rank ?? null, [Validators.required, enumValidator(RANK_LIST)]),
+      // datetime-local only accepts "yyyy-MM-ddTHH:mm".
+      dateTourney: new FormControl(tourney ? String(tourney.date).slice(0, 16) : null, [
+        Validators.required,
+        dateValidator(),
+      ]),
+    });
+  });
+  filename?: string;
   response!: UploadResponse;
   ranks: string[] = RANK_LIST;
   readonly formats = Object.entries(FORMAT_LABELS);
-
-  ngOnInit(): void {
-    this.getTourney(this.id).subscribe({
-      next: (tourney) => {
-        this.tourney = tourney;
-        this.form.patchValue({ format: tourney.format });
-      },
-      error: () => this.router.navigate(['']),
-    });
-
-    this.form = new FormGroup({
-      tourneyName: new FormControl(null, [
-        Validators.required,
-        Validators.pattern('^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z])+[a-z]*)*)$'),
-      ]),
-      description: new FormControl(null),
-      format: new FormControl(null),
-      maxTeams: new FormControl(null),
-      rank: new FormControl(null),
-      dateTourney: new FormControl(null, [Validators.required, dateValidator()]),
-    });
-  }
 
   public uploadFinished = (event: UploadResponse) => {
     this.response = event;
@@ -63,43 +74,35 @@ export class EditTournamentComponent implements OnInit {
   };
 
   getFileName(): string {
-    return this.filename !== undefined
-      ? this.filename
-      : 'No file uploaded yet. Image in JPEG, PNG or GIF format and less than 10MB';
+    return (
+      this.filename ??
+      this.tourney()?.poster ??
+      'No file uploaded yet. Image in JPEG, PNG or GIF format and less than 10MB'
+    );
   }
 
   getTourney(id: number): Observable<Tournament> {
     return this.tourneyRest.getTourney(id);
   }
 
+  /** A new poster is optional: without one the server keeps the current image. */
   isEnable(): boolean {
-    return !(
-      !this.form.get('tourneyName')?.valid ||
-      this.form.get('maxTeams')?.value == null ||
-      this.form.get('description')?.value == null ||
-      this.form.get('rank')?.value == null ||
-      !this.form.get('dateTourney')?.valid ||
-      this.filename === undefined
-    );
+    return this.form().valid;
   }
 
   save() {
     if (this.isEnable()) {
-      const y: number = this.form.get('maxTeams')?.value;
-      const name: string = this.form.get('tourneyName')?.value;
-      const description: string = this.form.get('description')?.value;
-      const rank: string = this.form.get('rank')?.value;
-      const date: string = this.form.get('dateTourney')?.value;
+      const { tourneyName, description, format, maxTeams, rank, dateTourney } = this.form().value;
 
       this.tourneyRest
         .updateTourney(
           {
-            Name: name,
-            Format: this.form.get('format')?.value,
-            MaxTeams: y,
+            Name: tourneyName,
+            Format: format,
+            MaxTeams: maxTeams,
             Description: description,
             Rank: rank,
-            date: date,
+            date: dateTourney,
             Poster: this.filename,
           },
           this.id,
@@ -107,7 +110,7 @@ export class EditTournamentComponent implements OnInit {
         .pipe(first())
         .subscribe(() => {
           alert('Atualizado com sucesso.');
-          window.location.href = '/';
+          this.router.navigate(['/']);
         });
     }
   }

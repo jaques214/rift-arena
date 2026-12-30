@@ -1,0 +1,27 @@
+<div class="scroll">
+  <table>
+    <caption>Standings</caption>
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col" class="team">Team</th>
+        <th scope="col">Played</th>
+        <th scope="col">Won</th>
+        <th scope="col">Lost</th>
+        <th scope="col">Points</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.tag) {
+        <tr>
+          <td>{{ row.position }}</td>
+          <th scope="row" class="team">{{ row.name }} <span class="tag">{{ row.tag }}</span></th>
+          <td>{{ row.played }}</td>
+          <td>{{ row.won }}</td>
+          <td>{{ row.lost }}</td>
+          <td class="points">{{ row.points }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

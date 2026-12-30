@@ -1,7 +1,7 @@
 <app-nav-bar></app-nav-bar>
 <div class="container shadow-lg p-3 mb-5 bg-body rounded-1">
     <h1 class="header-font">Update The Tourney</h1>
-    @if (form) {
+    @if (form(); as form) {
     <form
       class="position-relative"
       [formGroup]="form"
@@ -72,9 +72,9 @@
           formControlName="maxTeams"
           id="formGroupNumberTeams"
         >
-          <option value="4">4</option>
-          <option value="8">8</option>
-          <option value="16">16</option>
+          <option [ngValue]="4">4</option>
+          <option [ngValue]="8">8</option>
+          <option [ngValue]="16">16</option>
         </select>
       </div>
       <div class="mb-3">

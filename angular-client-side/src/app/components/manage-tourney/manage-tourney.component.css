@@ -1,7 +1,20 @@
-.example-radio-group {
-  display: flex;
-  flex-direction: column;
-  /* display: inline-grid; */
-  /* display: grid; */
-  margin: 15px 0;
+main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.btn-blue {
+  background-color: #234a95;
+  color: white;
+}
+
+.missing {
+  margin: 8px 0 0;
+}
+
+app-standings-table,
+app-round-schedule {
+  display: block;
+  margin-top: 24px;
 }

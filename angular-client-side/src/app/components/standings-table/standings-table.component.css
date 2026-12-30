@@ -1,0 +1,49 @@
+.scroll {
+  overflow-x: auto;
+}
+
+caption {
+  caption-side: top;
+  color: inherit;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+th,
+td,
+td:first-child,
+td:last-child {
+  padding: 8px 12px;
+  border: 0;
+  border-bottom: 1px solid #dddbdb;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+thead th {
+  background-color: #234a95;
+  color: white;
+}
+
+th.team {
+  text-align: left;
+}
+
+.tag {
+  color: #595959;
+  font-weight: 400;
+}
+
+.points {
+  font-weight: 700;
+}
+
+@media (max-width: 600px) {
+  th,
+  td,
+  td:first-child,
+  td:last-child {
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+}

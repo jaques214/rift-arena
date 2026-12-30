@@ -69,3 +69,9 @@ section div.content:last-child {
     flex-direction: column;
   }
 }
+
+app-standings-table,
+app-round-schedule {
+  display: block;
+  margin: 24px 0;
+}

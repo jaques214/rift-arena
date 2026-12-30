@@ -19,6 +19,7 @@
             <p>{{ getState(tourney.state) }}</p>
           </div>
           <p>{{ "- Date: " + tourney.date }}</p>
+          <p>{{ "- Format: " + formatLabels[tourney.format] }}</p>
           <p>{{ "- Max Teams: " + tourney.maxTeams }}</p>
           <p>{{ "- Minimum Tier: " + tourney.rank }}</p>
           <p>{{ "- Prize: " + tourney.prize }}</p>
@@ -33,5 +34,9 @@
         </div>
       </div>
     </div>
+    @if (matches().length > 0) {
+      <app-standings-table [standings]="standings()" [matches]="matches()" />
+      <app-round-schedule [matches]="matches()" />
+    }
   </section>
 }

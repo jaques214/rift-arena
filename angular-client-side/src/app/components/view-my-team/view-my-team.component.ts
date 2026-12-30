@@ -99,8 +99,7 @@ export class ViewMyTeamComponent implements OnInit {
     });
     this.getUser().subscribe((user) => {
       this.nickname = user.nickname ?? '';
-      console.log(this.nickname)
-      this.getTeam(user.teamTag ?? '').subscribe((team) => {console.log({team}); console.log(typeof team.teamLeader);this.team.set(team)});
+      this.getTeam(user.teamTag ?? '').subscribe((team) => this.team.set(team));
     });
   }
 
@@ -154,7 +153,7 @@ export class ViewMyTeamComponent implements OnInit {
   addRequest(nickname: string): void {
     this.restService.createRequest(nickname).subscribe({
       next: () => this.router.navigate(['/']),
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 
@@ -212,14 +211,14 @@ export class ViewMyTeamComponent implements OnInit {
   removeMember(nickname: string) {
     this.teamService.removeMember(nickname).subscribe({
       next: () => window.location.reload(),
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 
   removeTeam() {
     this.teamService.deleteTeam().subscribe({
       next: () => window.location.reload(),
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 }

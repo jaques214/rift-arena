@@ -104,7 +104,7 @@ export class SharedFormFieldComponent implements OnInit {
         });
         //window.location.reload()
       },
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 
@@ -125,7 +125,7 @@ export class SharedFormFieldComponent implements OnInit {
           window.location.reload();
         });
       },
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 

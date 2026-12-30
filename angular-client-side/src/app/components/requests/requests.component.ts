@@ -168,7 +168,7 @@ export class RequestsComponent implements OnInit {
       next: () => {
         this.router.navigate(['/view-my-team']);
       },
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 
@@ -178,7 +178,7 @@ export class RequestsComponent implements OnInit {
       next: () => {
         this.router.navigate(['/']);
       },
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 

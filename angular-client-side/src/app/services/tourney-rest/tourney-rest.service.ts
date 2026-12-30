@@ -1,6 +1,6 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import type { Team } from '@models/team';
+import type { Match, MatchSide, Standing } from '@models/match';
 import type { Tournament } from '@src/app/models/tournament';
 import { environment } from '@src/environments/environment';
 import type { Observable } from 'rxjs';
@@ -51,11 +51,33 @@ export class TourneyRestService {
     return this.http.get<Tournament[]>(`${endpoint}getUserTournaments`, httpOptions);
   }
 
-  startTourney(teams: Team[], id: number): Observable<Tournament> {
-    return this.http.post<Tournament>(
-      `${endpoint}startTournament/${id}`,
-      JSON.stringify(teams),
+  publishTourney(id: number): Observable<void> {
+    return this.http.put<void>(`${endpoint}${id}/publish`, null, httpOptions);
+  }
+
+  startTourney(id: number): Observable<void> {
+    return this.http.post<void>(`${endpoint}startTournament/${id}`, null, httpOptions);
+  }
+
+  /** The matches of a round robin tournament, by round. Empty until it starts. */
+  getMatches(id: number): Observable<Match[]> {
+    return this.http.get<Match[]>(`${endpoint}${id}/matches`, httpOptions);
+  }
+
+  getStandings(id: number): Observable<Standing[]> {
+    return this.http.get<Standing[]>(`${endpoint}${id}/standings`, httpOptions);
+  }
+
+  setMatchResult(id: number, matchId: number, winner: MatchSide): Observable<void> {
+    return this.http.put<void>(
+      `${endpoint}${id}/matches/${matchId}/result`,
+      { winner },
       httpOptions,
     );
+  }
+
+  /** Closes the tournament, or adds a playoff round and leaves it ONLINE if first place is tied. */
+  finishTourney(id: number): Observable<Tournament> {
+    return this.http.post<Tournament>(`${endpoint}${id}/finish`, null, httpOptions);
   }
 }

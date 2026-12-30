@@ -36,7 +36,7 @@ export class FrontPageComponent implements OnInit {
         this.firstTeam.set(data[0]);
         this.teams.set(data.slice(1));
       },
-      error: () => console.log('Error fetching teams'),
+      error: () => console.error('Error fetching teams'),
     });
 
     this.tourneyService.getTourneys().subscribe((data) => {

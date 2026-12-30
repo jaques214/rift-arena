@@ -64,18 +64,11 @@ export class SharedFormGroupComponent implements OnInit {
         next: async (result) => {
           const token = result.token;
           const nickname = this.authForm().get('nickname')?.value;
-          console.log('Token recebido:', token);
-          console.log('Nickname recebido:', nickname);
-          if (!token) {
-            console.log('Erro no login: token não recebido');
-            return;
-          }
-
           localStorage.setItem('currentUser', token);
           this.authService.setCurrentUser(nickname);
           await this.router.navigate(['/']);
         },
-        error: () => console.log('Erro no login'),
+        error: () => console.error('Erro no login'),
       });
   }
 
@@ -91,16 +84,13 @@ export class SharedFormGroupComponent implements OnInit {
         next: (result) => {
           const token = result.token;
           const nickname = this.authForm().get('nickname')?.value;
-          if (!token) {
-            console.log('Erro no registo: token não recebido');
-            return;
-          }
+          if (!token) return;
 
           localStorage.setItem('currentUser', token);
           this.authService.setCurrentUser(nickname);
           this.router.navigate(['/']);
         },
-        error: () => console.log('Erro no registo'),
+        error: () => console.error('Erro no registo'),
       });
   }
 

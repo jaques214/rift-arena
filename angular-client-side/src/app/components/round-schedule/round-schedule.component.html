@@ -1,0 +1,46 @@
+<div class="rounds">
+  @for (round of rounds(); track round.round) {
+    <article class="round">
+      <h4>{{ round.title }}</h4>
+      <ul>
+        @for (match of round.matches; track match.matchId) {
+          <li class="match">
+            @for (side of sides; track side) {
+              @if (side === 'B') {
+                <span class="vs">vs</span>
+              }
+              @if (editable()) {
+                <button
+                  type="button"
+                  class="team"
+                  [class.winner]="match.winner === side"
+                  [attr.aria-pressed]="match.winner === side"
+                  [attr.aria-label]="team(match, side).name + ' won'"
+                  [title]="team(match, side).name"
+                  [disabled]="busy()"
+                  (click)="pick(match, side)"
+                >
+                  {{ team(match, side).tag }}
+                </button>
+              } @else {
+                <span
+                  class="team"
+                  [class.winner]="match.winner === side"
+                  [title]="team(match, side).name"
+                >
+                  {{ team(match, side).tag }}
+                  @if (match.winner === side) {
+                    <span class="visually-hidden">won</span>
+                  }
+                </span>
+              }
+            }
+          </li>
+        }
+      </ul>
+      @for (team of round.resting; track team.tag) {
+        <p class="rest">{{ team.name }} rests</p>
+      }
+    </article>
+  }
+</div>

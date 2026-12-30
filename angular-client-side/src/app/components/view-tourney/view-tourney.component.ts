@@ -3,9 +3,13 @@ import { Component, inject, type OnInit, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NavBarComponent } from '@components/nav-bar/nav-bar.component';
-import type { State, Tournament } from '@models/tournament';
+import { RoundScheduleComponent } from '@components/round-schedule/round-schedule.component';
+import { StandingsTableComponent } from '@components/standings-table/standings-table.component';
+import type { Match, Standing } from '@models/match';
+import { FORMAT_LABELS, type State, type Tournament } from '@models/tournament';
 import { TourneyRestService } from '@services/tourney-rest/tourney-rest.service';
 import { environment } from '@src/environments/environment';
+import { forkJoin } from 'rxjs';
 
 const StateRecord: Record<State, string> = {
   PUBLISHED: 'Published',
@@ -20,7 +24,14 @@ const StateRecord: Record<State, string> = {
   selector: 'app-view-tourney',
   templateUrl: './view-tourney.component.html',
   styleUrls: ['./view-tourney.component.css'],
-  imports: [NavBarComponent, MatButtonModule, RouterLink, NgOptimizedImage],
+  imports: [
+    NavBarComponent,
+    MatButtonModule,
+    RouterLink,
+    NgOptimizedImage,
+    RoundScheduleComponent,
+    StandingsTableComponent,
+  ],
 })
 export class ViewTourneyComponent implements OnInit {
   private route = inject(ActivatedRoute);
@@ -28,6 +39,9 @@ export class ViewTourneyComponent implements OnInit {
 
   tourneyId: number = this.route.snapshot.params['id'];
   tourney = signal<Tournament | undefined>(undefined);
+  matches = signal<Match[]>([]);
+  standings = signal<Standing[]>([]);
+  readonly formatLabels = FORMAT_LABELS;
   tournaments: Tournament[] = [];
   tourneysList: string[] = [];
   idList: number[] = [];
@@ -35,6 +49,15 @@ export class ViewTourneyComponent implements OnInit {
   ngOnInit(): void {
     this.getTournament(this.tourneyId).subscribe((tourney) => {
       this.tourney.set(tourney);
+      if (tourney.format === 'ROUND_ROBIN') {
+        forkJoin({
+          matches: this.tourneyRestService.getMatches(this.tourneyId),
+          standings: this.tourneyRestService.getStandings(this.tourneyId),
+        }).subscribe(({ matches, standings }) => {
+          this.matches.set(matches);
+          this.standings.set(standings);
+        });
+      }
     });
   }
 

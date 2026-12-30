@@ -34,14 +34,11 @@ export class CreateTeamComponent implements OnInit {
             await this.router.navigate(['/']);
           }
           if (user.linkedAccount === undefined) {
-            this.router.navigate(['/']).then(
-              (nav) => {
-                console.log(nav); // true if navigation is successful
-              },
-              (err) => {
-                console.log(err); // when there's an error
-              },
-            );
+            try {
+              await this.router.navigate(['/']);
+            } catch (err) {
+              console.error(err);
+            }
           }
         },
       });
@@ -67,7 +64,7 @@ export class CreateTeamComponent implements OnInit {
 
       this.teamService.createTeam(tag, teamName).subscribe({
         next: () => this.router.navigate(['']),
-        error: (err) => console.log(err),
+        error: (err) => console.error(err),
       });
     }
   }

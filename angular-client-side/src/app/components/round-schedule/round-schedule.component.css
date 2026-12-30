@@ -1,0 +1,65 @@
+.rounds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+}
+
+.round {
+  padding: 12px;
+  border: 1px solid #dddbdb;
+  border-radius: 10px;
+}
+
+h4 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.match {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.team {
+  flex: 1;
+  padding: 6px;
+  border: 1px solid #8a8a8a;
+  border-radius: 4px;
+  background-color: white;
+  color: #212529;
+  text-align: center;
+}
+
+.team.winner {
+  border-color: #234a95;
+  background-color: #234a95;
+  color: white;
+  font-weight: 700;
+}
+
+button.team:hover:not(:disabled) {
+  border-color: #234a95;
+}
+
+.rest {
+  margin: 0;
+  color: #595959;
+  font-size: 14px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

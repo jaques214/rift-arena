@@ -1,5 +1,5 @@
-import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
-import { Component, inject, input, model, type OnInit, output, signal } from '@angular/core';
+import { HttpClient, type HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { Component, inject, input, model, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { Router } from '@angular/router';
 import type { Team } from '@models/team';
@@ -88,7 +88,7 @@ export class UploadComponent {
       };
       this.teamRestService.updateTeam(this.editValues).subscribe({
         next: (updatedTeam) => this.teamUpdated.emit(updatedTeam),
-        error: (err) => console.log(err),
+        error: (err) => console.error(err),
       });
     } else if (this.router.url === '/profile' && user) {
       this.editValues = {
@@ -100,7 +100,7 @@ export class UploadComponent {
         next: () => {
           this.getUser.set(user);
         },
-        error: (err) => console.log(err),
+        error: (err) => console.error(err),
       });
     }
   }

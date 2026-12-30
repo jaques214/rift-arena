@@ -212,7 +212,7 @@ export class ViewProfileComponent implements OnInit {
   removeUser() {
     this.restService.removeProfile().subscribe({
       next: () => window.location.reload(),
-      error: (err) => console.log(err),
+      error: (err) => console.error(err),
     });
   }
 
