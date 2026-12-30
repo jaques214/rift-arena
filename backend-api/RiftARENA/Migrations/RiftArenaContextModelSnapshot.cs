@@ -16,7 +16,7 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222212124_TrackUploads";
+    public override string LastMigrationId => "20261226193156_AddRoundRobin";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -70,6 +70,63 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 b.HasKey("Puuid");
 
                 b.ToTable("LinkedAccounts");
+            });
+
+        modelBuilder.Entity("RiftArena.Models.Match", b =>
+            {
+                var matchId = b.Property<int>("MatchId")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(matchId);
+
+                b.Property<bool>("IsPlayoff")
+                    .HasColumnType("bit");
+
+                b.Property<int>("Round")
+                    .HasColumnType("int");
+
+                b.Property<int?>("TeamAId")
+                    .HasColumnType("int");
+
+                b.Property<string>("TeamAName")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("TeamATag")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
+
+                b.Property<int?>("TeamBId")
+                    .HasColumnType("int");
+
+                b.Property<string>("TeamBName")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.Property<string>("TeamBTag")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
+
+                b.Property<int>("TournamentId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("Winner")
+                    .HasColumnType("int");
+
+                b.HasKey("MatchId");
+
+                b.HasIndex("TeamAId");
+
+                b.HasIndex("TeamBId");
+
+                b.HasIndex("TournamentId", "Round", "TeamAId", "TeamBId")
+                    .IsUnique()
+                    .HasFilter("[TeamAId] IS NOT NULL AND [TeamBId] IS NOT NULL");
+
+                b.ToTable("Matches");
             });
 
         modelBuilder.Entity("RiftArena.Models.Messages", b =>
@@ -236,6 +293,9 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(3)
                     .HasColumnType("nvarchar(3)");
 
+                b.Property<int>("Format")
+                    .HasColumnType("int");
+
                 b.Property<int>("MaxTeams")
                     .HasColumnType("int");
 
@@ -267,6 +327,11 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("State")
                     .HasColumnType("int");
+
+                b.Property<byte[]>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
 
                 b.HasKey("TournamentId");
 
@@ -385,6 +450,31 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 b.ToTable("TeamTournament");
             });
 
+        modelBuilder.Entity("RiftArena.Models.Match", b =>
+            {
+                b.HasOne("RiftArena.Models.Team", "TeamA")
+                    .WithMany()
+                    .HasForeignKey("TeamAId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                b.HasOne("RiftArena.Models.Team", "TeamB")
+                    .WithMany()
+                    .HasForeignKey("TeamBId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                b.HasOne("RiftArena.Models.Tournament", "Tournament")
+                    .WithMany("Matches")
+                    .HasForeignKey("TournamentId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("TeamA");
+
+                b.Navigation("TeamB");
+
+                b.Navigation("Tournament");
+            });
+
         modelBuilder.Entity("RiftArena.Models.Messages", b =>
             {
                 b.HasOne("RiftArena.Models.Tournament", "Tournament")
@@ -473,6 +563,8 @@ partial class RiftArenaContextModelSnapshot : ModelSnapshot
                 b.Navigation("Chat");
 
                 b.Navigation("FinalStages");
+
+                b.Navigation("Matches");
 
                 b.Navigation("TeamTournaments");
             });

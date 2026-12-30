@@ -149,6 +149,7 @@ public class Startup(IConfiguration configuration, IWebHostEnvironment environme
         services.AddScoped<IUserService, UserServices>();
         services.AddScoped<ITeamService, TeamServices>();
         services.AddScoped<ITournamentService, TournamentService>();
+        services.AddScoped<IRoundRobinService, RoundRobinService>();
         services.AddScoped<IImageStore, ImageStore>();
         services.AddHostedService<AbandonedUploadCleanup>();
         services.AddAuthentication(IISDefaults.AuthenticationScheme);

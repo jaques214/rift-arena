@@ -12,6 +12,7 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
     public DbSet<Messages> Messages { get; set; }
     public DbSet<TeamTournament> TeamTournaments { get; set; }
     public DbSet<Upload> Uploads { get; set; }
+    public DbSet<Match> Matches { get; set; }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -28,6 +29,14 @@ public class RiftArenaContext(DbContextOptions<RiftArenaContext> options) : DbCo
             .WithMany(t => t.TeamTournaments)
             .HasForeignKey(tt => tt.TournamentId)
             .OnDelete(DeleteBehavior.NoAction);
+
+        // Same cascade limit: DeleteTeam detaches a deleted team from its matches itself.
+        modelBuilder.Entity<Match>().HasOne(m => m.TeamA).WithMany()
+            .HasForeignKey(m => m.TeamAId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<Match>().HasOne(m => m.TeamB).WithMany()
+            .HasForeignKey(m => m.TeamBId).OnDelete(DeleteBehavior.NoAction);
+        modelBuilder.Entity<Match>()
+            .HasIndex(m => new { m.TournamentId, m.Round, m.TeamAId, m.TeamBId }).IsUnique();
 
         // The services check these before saving, but two requests at once can both pass the check.
         // The indexes make the second one fail instead (see AppExceptionFilter for its message).

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Runtime.Serialization;
+using Newtonsoft.Json;
 
 namespace RiftArena.Models;
 
@@ -16,6 +17,14 @@ public enum Status
     [EnumMember(Value = "ONLINE")] Online,
     [EnumMember(Value = "CLOSED")] Closed,
 }
+
+// As above: JSON names match the client's TournamentFormat type, and the numbers are stored.
+public enum TournamentFormat
+{
+    [EnumMember(Value = "SINGLE_ELIMINATION")] SingleElimination,
+    [EnumMember(Value = "ROUND_ROBIN")] RoundRobin,
+}
+
 public class Tournament
 {
     [Key]
@@ -52,6 +61,8 @@ public class Tournament
 
     public Status State { get; set; }
 
+    public TournamentFormat Format { get; set; }
+
     public virtual List<Messages> Chat { get; set; }
 
     public virtual DateTime Date { get; set; }
@@ -62,4 +73,12 @@ public class Tournament
     public int MaxTeams {get; set;}
 
     public virtual List<TeamTournament> TeamTournaments { get; set; }
+
+    /// <summary>Round robin only; created when the tournament starts.</summary>
+    [JsonIgnore]
+    public virtual List<Match> Matches { get; set; }
+
+    // Changes on every save, so two requests can't both act on the same state (e.g. finish it twice).
+    [Timestamp, JsonIgnore]
+    public byte[] Version { get; set; }
 }

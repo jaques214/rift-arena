@@ -190,6 +190,16 @@ public class TeamServices : ITeamService
             member.TeamTag = teamSer.Tag;
         }
 
+        // Running tournaments show the team's current name and tag; closed ones keep those it played under.
+        foreach (var match in _context.Matches.Where(m => m.Tournament.State == Status.Online
+                     && (m.TeamAId == teamSer.TeamId || m.TeamBId == teamSer.TeamId)))
+        {
+            if (match.TeamAId == teamSer.TeamId)
+                (match.TeamAName, match.TeamATag) = (teamSer.Name, teamSer.Tag);
+            else
+                (match.TeamBName, match.TeamBTag) = (teamSer.Name, teamSer.Tag);
+        }
+
         _context.Teams.Update(teamSer);
         _context.SaveChanges();
 
@@ -217,6 +227,16 @@ public class TeamServices : ITeamService
             tournament.Stages.Remove(team);
             tournament.NumberOfTeams = tournament.Stages.Count;
         }
+
+        // Closed tournaments keep the team's matches, which hold its name and tag, but not the link to it.
+        foreach (var match in _context.Matches.Where(m => m.TeamAId == team.TeamId || m.TeamBId == team.TeamId))
+        {
+            if (match.TeamAId == team.TeamId)
+                match.TeamAId = null;
+            else
+                match.TeamBId = null;
+        }
+        _context.TeamTournaments.RemoveRange(_context.TeamTournaments.Where(p => p.TeamId == team.TeamId));
 
         // Pending invites point at the team, and the database won't delete a team they still reference.
         _context.Requests.RemoveRange(_context.Requests.Where(r => r.Team.TeamId == team.TeamId));

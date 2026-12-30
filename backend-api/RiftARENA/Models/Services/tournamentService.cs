@@ -12,7 +12,7 @@ public interface ITournamentService
     IEnumerable<Tournament> GetAll();
     IEnumerable<Tournament> GetAllUserTournaments(string userID);
     Tournament GetById(int id);
-    Tournament UpdateTournament(int id, Tournament tournament, string userID);
+    Tournament UpdateTournament(int id, UpdateTournamentRequest tournament, string userID);
     void DeleteTournament(int id, string userID);
     void PublishTournament(int id, string userID);
     void AddTeam(int id, string userNickname);
@@ -44,7 +44,8 @@ public class TournamentService : ITournamentService
     }
 
     /// <summary>
-    /// Método que permite ao criador iniciar um torneio publicado com 2, 4, 8 ou 16 equipas.
+    /// Método que permite ao criador iniciar um torneio publicado: com 2, 4, 8 ou 16 equipas
+    /// em eliminação direta, ou com 3 ou mais em round robin.
     /// </summary>
     /// <param name="tournamentId">ID do torneio a iniciar</param>
     /// <param name="userID">Nickname do utilizador logado</param>
@@ -80,16 +81,29 @@ public class TournamentService : ITournamentService
             throw new AppException("Tournament has more teams than it allows.");
         }
 
-        // Single elimination needs a full bracket. The tournament stays published, so more teams can still join.
-        if (teamCount is not (2 or 4 or 8 or 16))
+        // The tournament stays published if it can't start, so more teams can still join.
+        if (tournamentTemp.Format == TournamentFormat.RoundRobin)
+        {
+            if (teamCount < RoundRobinService.MinTeams)
+            {
+                throw new AppException($"A round robin needs at least {RoundRobinService.MinTeams} teams to start; it has {teamCount}.");
+            }
+
+            tournamentTemp.Matches.AddRange(RoundRobinService.CreateMatches(tournamentTemp.Stages));
+        }
+        // Single elimination needs a full bracket.
+        else if (teamCount is not (2 or 4 or 8 or 16))
         {
             throw new AppException($"A tournament needs 2, 4, 8 or 16 teams to start; it has {teamCount}.");
         }
+        else
+        {
+            // Stage is the number of teams still in: "8", then "4", "2" and "1" (the winner).
+            tournamentTemp.Stage = teamCount.ToString();
+        }
 
-        // Stage is the number of teams still in: "8", then "4", "2" and "1" (the winner).
         tournamentTemp.State = Status.Online;
         tournamentTemp.NumberOfTeams = teamCount;
-        tournamentTemp.Stage = teamCount.ToString();
 
         _context.Tournaments.Update(tournamentTemp);
         _context.SaveChanges();
@@ -279,6 +293,7 @@ public class TournamentService : ITournamentService
         {
             Name = request.Name?.Trim(),
             Description = request.Description,
+            Format = request.Format,
             MaxTeams = request.MaxTeams,
             Rank = request.Rank,
             Region = request.Region,
@@ -319,7 +334,7 @@ public class TournamentService : ITournamentService
     /// <param name="userID">ID do utilizador logado</param>
     /// <returns>Torneio editado</returns>
     /// <exception cref="AppException">Exceção caso a equipa a criar falhe nas validações</exception>
-    public Tournament UpdateTournament(int id, Tournament tournament, string userID)
+    public Tournament UpdateTournament(int id, UpdateTournamentRequest tournament, string userID)
     {
         var tournamentSer = _context.Tournaments.Find(id);
 
@@ -340,6 +355,11 @@ public class TournamentService : ITournamentService
                 if (tournament.Description != null)
                 {
                     tournamentSer.Description = tournament.Description;
+                }
+
+                if (tournament.Format != null)
+                {
+                    tournamentSer.Format = tournament.Format.Value;
                 }
 
                 if (tournament.MaxTeams != 0)
@@ -410,6 +430,8 @@ public class TournamentService : ITournamentService
         var tournament = _context.Tournaments.Find(id);
         if (tournament != null && tournament.CreatorNickname == userID)
         {
+            // The database deletes the matches along with it, but not the placements.
+            _context.TeamTournaments.RemoveRange(tournament.TeamTournaments);
             _context.Tournaments.Remove(tournament);
             _context.SaveChanges();
 

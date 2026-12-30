@@ -18,10 +18,12 @@ public class TournamentsController : ControllerBase
 {
     private readonly RiftArenaContext _context;
     private readonly ITournamentService _service;
+    private readonly IRoundRobinService _roundRobin;
 
-    public TournamentsController(RiftArenaContext context, ITournamentService service) {
+    public TournamentsController(RiftArenaContext context, ITournamentService service, IRoundRobinService roundRobin) {
         _context = context;
         _service = service;
+        _roundRobin = roundRobin;
     }
 
     //POST: api/Tournaments/createTournament
@@ -141,7 +143,7 @@ public class TournamentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
-    public IActionResult UpdateTournament(int id, [FromBody] Tournament tournament) {
+    public IActionResult UpdateTournament(int id, [FromBody] UpdateTournamentRequest tournament) {
         _service.UpdateTournament(id, tournament, User.Identity.Name);
         _context.SaveChanges();
         return Ok();
@@ -174,5 +176,55 @@ public class TournamentsController : ControllerBase
     public ActionResult AddTeam(int id){
         _service.AddTeam(id, User.Identity.Name);
         return Ok();
+    }
+
+    /// <summary>The matches of a round robin tournament, by round. Empty until it starts.</summary>
+    [HttpGet("{id:int}/matches")]
+    [ProducesResponseType<List<MatchResponse>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<List<MatchResponse>> GetMatches(int id)
+    {
+        if (_service.GetById(id) == null)
+            return NotFound();
+        return _roundRobin.GetMatches(id).Select(MatchResponse.From).ToList();
+    }
+
+    /// <summary>The table of a round robin tournament, best team first. Empty until it starts.</summary>
+    [HttpGet("{id:int}/standings")]
+    [ProducesResponseType<List<Standing>>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<List<Standing>> GetStandings(int id)
+    {
+        if (_service.GetById(id) == null)
+            return NotFound();
+        return _roundRobin.GetStandings(id);
+    }
+
+    /// <summary>
+    /// Records or corrects who won a match. Only the tournament's creator can, until it closes.
+    /// Changing a result removes the playoff rounds drawn after it.
+    /// </summary>
+    [HttpPut("{id:int}/matches/{matchId:int}/result"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status409Conflict)]
+    public ActionResult SetMatchResult(int id, int matchId, [FromBody] MatchResultRequest request)
+    {
+        _roundRobin.SetResult(id, matchId, request.Winner.Value, User.Identity.Name);
+        return Ok();
+    }
+
+    /// <summary>
+    /// Closes a round robin tournament once every match has a result. If teams are tied for first, it
+    /// stays ONLINE and gets a playoff round between them instead.
+    /// </summary>
+    /// <returns>The tournament, CLOSED or still ONLINE.</returns>
+    [HttpPost("{id:int}/finish"), Authorize(AuthenticationSchemes = JwtBearerDefaults.AuthenticationScheme)]
+    [ProducesResponseType<TournamentResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType<ErrorResponse>(StatusCodes.Status409Conflict)]
+    public ActionResult<TournamentResponse> Finish(int id)
+    {
+        return TournamentResponse.From(_roundRobin.Finish(id, User.Identity.Name));
     }
 }

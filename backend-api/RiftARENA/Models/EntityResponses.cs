@@ -110,6 +110,7 @@ public record TournamentResponse(
     float Prize,
     string Poster,
     Status State,
+    TournamentFormat Format,
     string Stage,
     int NumberOfTeams,
     int MaxTeams,
@@ -119,7 +120,7 @@ public record TournamentResponse(
 {
     public static TournamentResponse From(Tournament t) => t == null
         ? null
-        : new(t.TournamentId, t.Name, t.Description, t.Rank, t.Region, t.Date, t.Prize, t.Poster, t.State, t.Stage,
+        : new(t.TournamentId, t.Name, t.Description, t.Rank, t.Region, t.Date, t.Prize, t.Poster, t.State, t.Format, t.Stage,
             t.NumberOfTeams, t.MaxTeams, t.FinalWinner, t.CreatorNickname,
             t.Stages?.Select(TeamSummaryResponse.From).ToList() ?? []);
 }
@@ -138,4 +139,14 @@ public record TeamPlacementResponse(int Id, int TeamId, int TournamentId, int Po
     public static TeamPlacementResponse From(TeamTournament p) => p == null
         ? null
         : new(p.Id, p.TeamId, p.TournamentId, p.Position, TeamSummaryResponse.From(p.Team));
+}
+
+/// <summary>A team as a match names it. The ID is null if the team has since been deleted.</summary>
+public record MatchTeamResponse(int? TeamId, string Name, string Tag);
+
+/// <summary>A round robin match. Winner is null until it is played.</summary>
+public record MatchResponse(int MatchId, int Round, bool IsPlayoff, MatchTeamResponse TeamA, MatchTeamResponse TeamB, MatchSide? Winner)
+{
+    public static MatchResponse From(Match m) => new(m.MatchId, m.Round, m.IsPlayoff,
+        new(m.TeamAId, m.TeamAName, m.TeamATag), new(m.TeamBId, m.TeamBName, m.TeamBTag), m.Winner);
 }
