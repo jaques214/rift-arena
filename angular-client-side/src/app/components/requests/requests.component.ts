@@ -111,7 +111,7 @@ export class RequestsComponent implements OnInit {
       this.requests().map((request) => ({
         requestId: request.requestId,
         tag: request.team ? request.team.tag : '',
-        teamLeader: request.team ? (request.team.teamLeader?.nickname ?? '') : '',
+        teamLeader: request.team ? (request.team.teamLeader ?? '') : '',
         teamName: request.team ? request.team.name : '',
         members: request.team ? request.team.numberMembers : 0,
       })),

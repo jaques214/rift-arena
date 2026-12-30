@@ -134,8 +134,12 @@ export class JoinTournamentComponent implements OnInit {
 
   populateTourneys() {
     this.selectedTeam = this.teams.find((team) => (team.name = this.selection.selected[0]?.name));
+    const members = this.selectedTeam?.members ?? [];
+    if (members.length === 0) return;
+    
     this.tournaments.forEach((element: Tournament) => {
-      if (element.region === this.selectedTeam?.teamLeader?.linkedAccount?.region) {
+      const linkedAccount = members.find(user => user.nickname === this.selectedTeam?.teamLeader)?.linkedAccount
+      if (element.region === linkedAccount?.region) {
         this.tourneysList.push(element.name);
         this.idList.push(element.tournamentId);
       }

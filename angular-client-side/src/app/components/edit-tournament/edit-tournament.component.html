@@ -52,6 +52,18 @@
         />
       </div>
       <div class="mb-3">
+        <label for="formGroupFormat" class="form-group">Format</label>
+        <select
+          class="form-select"
+          formControlName="format"
+          id="formGroupFormat"
+        >
+          @for (format of formats; track format[0]) {
+            <option [value]="format[0]">{{ format[1] }}</option>
+          }
+        </select>
+      </div>
+      <div class="mb-3">
         <label for="formGroupNumberTeams" class="form-group"
           >Max Number of Teams</label
         >

@@ -9,7 +9,7 @@ import {
 } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { dateValidator } from '@src/app/CustomValidator';
-import type { Tournament } from '@src/app/models/tournament';
+import { FORMAT_LABELS, type Tournament } from '@src/app/models/tournament';
 import { TourneyRestService } from '@src/app/services/tourney-rest/tourney-rest.service';
 import { RANK_LIST } from '@src/app/shared/utils';
 import { first, type Observable } from 'rxjs';
@@ -33,10 +33,14 @@ export class EditTournamentComponent implements OnInit {
   filename!: string;
   response!: UploadResponse;
   ranks: string[] = RANK_LIST;
+  readonly formats = Object.entries(FORMAT_LABELS);
 
   ngOnInit(): void {
     this.getTourney(this.id).subscribe({
-      next: (tourney) => (this.tourney = tourney),
+      next: (tourney) => {
+        this.tourney = tourney;
+        this.form.patchValue({ format: tourney.format });
+      },
       error: () => this.router.navigate(['']),
     });
 
@@ -46,6 +50,7 @@ export class EditTournamentComponent implements OnInit {
         Validators.pattern('^([A-Z]{1}[A-Za-z]+(([ ]{0,1}[A-Za-z])+[a-z]*)*)$'),
       ]),
       description: new FormControl(null),
+      format: new FormControl(null),
       maxTeams: new FormControl(null),
       rank: new FormControl(null),
       dateTourney: new FormControl(null, [Validators.required, dateValidator()]),
@@ -90,6 +95,7 @@ export class EditTournamentComponent implements OnInit {
         .updateTourney(
           {
             Name: name,
+            Format: this.form.get('format')?.value,
             MaxTeams: y,
             Description: description,
             Rank: rank,

@@ -24,6 +24,12 @@
       }
     }
   },
+  "overrides": [
+    {
+      "includes": ["**/*.html"],
+      "linter": { "rules": { "a11y": { "useValidAnchor": "off" } } }
+    }
+  ],
   "javascript": {
     "formatter": {
       "jsxQuoteStyle": "double",

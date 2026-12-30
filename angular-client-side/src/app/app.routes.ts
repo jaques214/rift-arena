@@ -79,6 +79,7 @@ export const routes: Routes = [
       import('@components/join-tournament/join-tournament.component').then(
         (m) => m.JoinTournamentComponent,
       ),
+    canActivate: [authGuard],
   },
   {
     path: 'requests',
@@ -100,6 +101,7 @@ export const routes: Routes = [
       import('@components/view-all-my-tourneys/view-all-my-tourneys.component').then(
         (m) => m.ViewAllMyTourneysComponent,
       ),
+    canActivate: [authGuard],
   },
   {
     path: 'update-tourney/:id',
@@ -107,6 +109,7 @@ export const routes: Routes = [
       import('@components/edit-tournament/edit-tournament.component').then(
         (m) => m.EditTournamentComponent,
       ),
+    canActivate: [authGuard],
   },
   {
     path: 'about',
